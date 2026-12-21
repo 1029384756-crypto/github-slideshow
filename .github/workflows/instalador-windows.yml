@@ -1,0 +1,56 @@
+# Arma el instalador de Windows de «Burbuja de recordatorios» en un computador Windows de GitHub.
+#
+# Cómo usarlo (desde github.com, en este repositorio):
+#   1. Pestaña «Actions» → «Instalador de Windows» → «Run workflow».
+#   2. Cuando termine (unos 5 a 10 minutos), entrar a esa ejecución y bajar el archivo
+#      «Instalador-Burbuja-de-recordatorios» (viene dentro de un .zip) desde «Artifacts».
+# También se arma solo cada vez que cambia el código de la aplicación en la rama de desarrollo.
+#
+# El instalador no lleva datos de nadie: solo el programa.
+name: Instalador de Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/funny-dirac-aa87g2]
+    paths:
+      - 'proyecto-recordatorios-pacientes/app/**'
+      - '.github/workflows/instalador-windows.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: proyecto-recordatorios-pacientes/app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: proyecto-recordatorios-pacientes/app/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # Las pruebas ya se corren en Linux; aquí solo avisan, no impiden armar el instalador.
+      - name: Pruebas de la lógica
+        run: npm test
+        continue-on-error: true
+
+      - name: Armar el instalador
+        run: npm run instalador
+
+      - name: Guardar el instalador
+        uses: actions/upload-artifact@v4
+        with:
+          name: Instalador-Burbuja-de-recordatorios
+          path: proyecto-recordatorios-pacientes/app/dist/Instalar-Burbuja-de-recordatorios-*.exe
+          if-no-files-found: error
+          retention-days: 30

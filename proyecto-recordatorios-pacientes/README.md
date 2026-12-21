@@ -2,7 +2,7 @@
 
 Aplicación de escritorio para un profesional que atiende pacientes con cita en Google Calendar y se comunica con ellos por WhatsApp Business.
 
-**Estado:** prototipo 1 funcionando (solo recordatorios de WhatsApp). El conteo de sesiones y las deudas quedan para después. Falta probarlo en el computador real de él y con su calendario.
+**Estado:** prototipo 1 funcionando (solo recordatorios de WhatsApp) y con el armado del instalador de Windows listo para correr; el instalador todavía no se ha probado en un Windows real. El conteo de sesiones y las deudas quedan para después.
 
 ## La idea en cinco líneas
 
@@ -26,7 +26,7 @@ Aplicación de escritorio para un profesional que atiende pacientes con cita en 
 ## Orden recomendado
 
 1. Que el profesional pruebe la vista previa y diga qué cambiaría.
-2. Enviarle `02` y `03` (solo lo imprescindible, marcado con ⭐, ya que el prototipo cubre lo básico).
-3. Instalar el prototipo en su computador y probarlo con su calendario real.
-4. Hacer el instalador de un solo clic (fase 6 de `04`).
+2. Armar el instalador de Windows (pestaña Actions de GitHub → «Instalador de Windows»; pasos en `app/README.md`) e instalarlo en su computador.
+3. Probarlo con su calendario real y con pacientes de distintos países.
+4. Enviarle `02` y `03` (solo lo imprescindible, marcado con ⭐, ya que el prototipo cubre lo básico).
 5. Más adelante: conteo de sesiones y deudas.

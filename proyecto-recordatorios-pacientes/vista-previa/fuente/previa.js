@@ -117,9 +117,6 @@
 
   function desdeBurbuja(m) {
     switch (m.t) {
-      case 'listo':
-        aBurbuja({ t: 'pendientes', v: pendientes });
-        break;
       case 'click':
         if (panelAbierto) cerrarPanel();
         else abrirPanel();
@@ -140,7 +137,7 @@
         break;
       case 'menu':
         mostrarAviso('Clic derecho en la burbuja', [
-          { texto: 'En la aplicación real se abre un menú con: Abrir recordatorios · Actualizar calendario · Salir.' },
+          { texto: 'En la aplicación real se abre un menú con: Abrir recordatorios · Actualizar calendario · Abrir al encender el computador · Cerrar la burbuja.' },
         ]);
         break;
       default:
@@ -150,14 +147,13 @@
   function desdePanel(m) {
     switch (m.t) {
       case 'pendientes':
-        pendientes = m.v;
-        aBurbuja({ t: 'pendientes', v: pendientes });
+        pendientes = m.v; // solo para el aviso del día; la burbuja no muestra números
         break;
       case 'cerrar':
         cerrarPanel();
         break;
       case 'salir':
-        mostrarAviso('Cerrar la burbuja y salir', [
+        mostrarAviso('Cerrar la burbuja', [
           { texto: 'En la aplicación real esto cierra el programa. Aquí no hace nada para que puedas seguir probando.' },
         ]);
         break;

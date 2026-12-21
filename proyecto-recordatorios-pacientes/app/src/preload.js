@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld('api', {
   actualizar: () => ipcRenderer.invoke('estado:actualizar'),
   enviar: (id) => ipcRenderer.invoke('recordatorio:enviar', id),
   desmarcar: (id) => ipcRenderer.invoke('recordatorio:desmarcar', id),
-  validarTelefono: (texto) => ipcRenderer.invoke('telefono:validar', texto),
+  validarTelefono: (texto, pais) => ipcRenderer.invoke('telefono:validar', texto, pais),
   guardarPaciente: (datos) => ipcRenderer.invoke('paciente:guardar', datos),
   borrarPaciente: (id) => ipcRenderer.invoke('paciente:borrar', id),
   ignorarEvento: (titulo) => ipcRenderer.invoke('evento:ignorar', titulo),
@@ -26,6 +26,5 @@ contextBridge.exposeInMainWorld('api', {
     arrastrarFin: () => ipcRenderer.send('burbuja:arrastrar-fin'),
     menu: () => ipcRenderer.send('burbuja:menu'),
     alCambiarCercania: (callback) => ipcRenderer.on('burbuja:cerca', (_e, cerca) => callback(cerca)),
-    alCambiarPendientes: (callback) => ipcRenderer.on('burbuja:pendientes', (_e, n) => callback(n)),
   },
 });

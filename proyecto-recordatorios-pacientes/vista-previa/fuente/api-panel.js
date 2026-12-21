@@ -8,6 +8,7 @@
 // mismos módulos de app/src/lib. Aquí solo se simula lo que toca el exterior.
 (() => {
   const { construirEstado } = window.registro.estado;
+  const { buscarPais } = window.registro.paises;
   const { validarPaciente } = window.registro.pacientes;
   const { construirEnlaceWhatsApp, normalizarTelefono } = window.registro.telefono;
   const { PLANTILLA_POR_DEFECTO, armarMensaje, normalizarTexto } = window.registro.recordatorios;
@@ -15,7 +16,7 @@
   const { inicioDelDia, sumarDias } = window.registro.fechas;
 
   const datos = {
-    ajustes: { mensaje: PLANTILLA_POR_DEFECTO, horaAviso: '08:00', codigoPais: '', abrirAlIniciar: true },
+    ajustes: { mensaje: PLANTILLA_POR_DEFECTO, horaAviso: '08:00', avisoDiario: true, pais: 'CL', abrirAlIniciar: true },
     pacientes: [],
     enviados: {},
     ignorados: [],
@@ -28,12 +29,12 @@
 
   const aviso = (mensaje) => parent.postMessage({ ...mensaje }, '*');
   const estado = () => construirEstado({
-    ahora: new Date(), demo: !conectado, datos, enviadosDemo, calendario, diasAdelante: 7,
+    // `empaquetada`: la aplicación real instalada, que es donde existe la opción de abrir al encender.
+    ahora: new Date(), demo: !conectado, datos, enviadosDemo, calendario, empaquetada: true, diasAdelante: 7,
   });
   const cambio = () => {
     const actual = estado();
     alCambiarEstado(actual);
-    aviso({ t: 'pendientes', v: actual.pendientes });
     return actual;
   };
 
@@ -76,13 +77,13 @@
       return cambio();
     },
 
-    validarTelefono: async (texto) => normalizarTelefono(texto, datos.ajustes.codigoPais),
+    validarTelefono: async (texto, pais) => normalizarTelefono(texto, pais ?? datos.ajustes.pais),
 
     guardarPaciente: async (entrada) => {
       if (!conectado) {
         return { ok: false, error: 'En el modo demostración no se pueden guardar pacientes. Conecta tu calendario en Ajustes.' };
       }
-      const revisado = validarPaciente(entrada, datos.ajustes.codigoPais);
+      const revisado = validarPaciente(entrada, datos.ajustes.pais);
       if (!revisado.ok) return revisado;
       const { nombre, telefono, alias } = revisado;
       if (entrada.id) {
@@ -117,8 +118,8 @@
       if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(nuevos?.horaAviso ?? ''))) {
         return { ok: false, error: 'La hora del aviso no es válida.' };
       }
-      const codigoPais = String(nuevos?.codigoPais ?? '').replace(/\D/g, '');
-      if (codigoPais.length > 3) return { ok: false, error: 'El código de país tiene hasta 3 dígitos (por ejemplo 56).' };
+      const pais = String(nuevos?.pais ?? '');
+      if (!buscarPais(pais)) return { ok: false, error: 'Elige un país de la lista.' };
 
       const direccion = String(nuevos?.calendarioUrl ?? '').trim();
       if (direccion) {
@@ -131,7 +132,8 @@
         calendario = { sesiones: sesionesDemo(new Date()), error: null, actualizadoEn: new Date().toISOString() };
       }
       Object.assign(datos.ajustes, {
-        mensaje, horaAviso: nuevos.horaAviso, codigoPais, abrirAlIniciar: Boolean(nuevos?.abrirAlIniciar),
+        mensaje, horaAviso: nuevos.horaAviso, pais,
+        avisoDiario: Boolean(nuevos?.avisoDiario), abrirAlIniciar: Boolean(nuevos?.abrirAlIniciar),
       });
       return { ok: true, estado: cambio() };
     },

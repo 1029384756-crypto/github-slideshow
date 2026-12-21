@@ -5,6 +5,7 @@ const path = require('node:path');
 const { app, BrowserWindow, Menu, ipcMain, net, powerMonitor, safeStorage, screen, shell } = require('electron');
 
 const { Almacen } = require('./lib/almacen');
+const { buscarPais } = require('./lib/paises');
 const { leerSesiones } = require('./lib/calendario');
 const { PACIENTES_DEMO } = require('./lib/demo');
 const { construirEstado: calcularEstado } = require('./lib/estado');
@@ -21,6 +22,10 @@ const PANEL_ALTO = 560 + MARGEN_SOMBRA * 2;
 const RADIO_TRANSPARENCIA = 140; // a cuántos píxeles de la burbuja empieza a aclararse
 const ESPERA_SOLIDA_MS = 400; // cuánto debe quedarse el mouse encima para que vuelva a verse sólida
 const REFRESCO_MS = 10 * 60 * 1000;
+// Si no se pudo leer el calendario (por ejemplo, al encender el computador todavía no hay internet),
+// se vuelve a intentar pronto: 30 s, 1 min, 2 min, 4 min y luego cada 5 min hasta que funcione.
+const REINTENTO_BASE_MS = process.env.BURBUJA_PRUEBA ? 150 : 30 * 1000;
+const REINTENTO_MAXIMO_MS = process.env.BURBUJA_PRUEBA ? 600 : 5 * 60 * 1000;
 const DIAS_ADELANTE = 7;
 
 // Para las pruebas automáticas y para desarrollar sin tocar los datos reales.
@@ -35,6 +40,8 @@ let arrastre = null; // posición de la burbuja cuando empezó a arrastrarse
 let calendario = { sesiones: [], error: null, actualizadoEn: null };
 let cerca = false;
 let sobreDesde = null;
+let reintentos = 0;
+let temporizadorReintento = null;
 const enviadosDemo = {};
 
 const preferenciasWeb = () => ({
@@ -62,16 +69,9 @@ function construirEstado() {
   });
 }
 
-// La insignia se recalcula cada minuto para que cambie sola a medianoche
-// ("mañana" pasa a ser otro día) sin volver a dibujar el panel.
-function actualizarInsignia() {
-  if (burbuja && !burbuja.isDestroyed()) burbuja.webContents.send('burbuja:pendientes', construirEstado().pendientes);
-}
-
 function avisarCambio() {
   const estado = construirEstado();
   if (panel && !panel.isDestroyed()) panel.webContents.send('estado:cambio', estado);
-  if (burbuja && !burbuja.isDestroyed()) burbuja.webContents.send('burbuja:pendientes', estado.pendientes);
   return estado;
 }
 
@@ -115,12 +115,22 @@ async function cargarCalendario(url) {
   return { sesiones, error: null, actualizadoEn: ahora.toISOString() };
 }
 
+function programarReintento() {
+  clearTimeout(temporizadorReintento);
+  const espera = Math.min(REINTENTO_BASE_MS * 2 ** reintentos, REINTENTO_MAXIMO_MS);
+  reintentos += 1;
+  temporizadorReintento = setTimeout(() => refrescarCalendario(), espera);
+}
+
 async function refrescarCalendario() {
   const url = urlCalendario();
   if (!url) return;
   try {
     calendario = await cargarCalendario(url);
+    reintentos = 0;
+    clearTimeout(temporizadorReintento);
   } catch (error) {
+    programarReintento();
     // Se conservan las sesiones anteriores: mejor datos de hace un rato que ninguno.
     calendario = {
       ...calendario,
@@ -188,10 +198,7 @@ function crearBurbuja() {
   burbuja.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   burbuja.webContents.on('will-navigate', (evento) => evento.preventDefault());
   burbuja.loadFile(path.join(__dirname, 'renderer', 'burbuja.html'));
-  burbuja.once('ready-to-show', () => {
-    burbuja.showInactive();
-    burbuja.webContents.send('burbuja:pendientes', construirEstado().pendientes);
-  });
+  burbuja.once('ready-to-show', () => burbuja.showInactive());
 }
 
 function crearPanel() {
@@ -287,6 +294,7 @@ function vigilarMouse() {
 // ───────────────────────── Aviso del día ─────────────────────────
 
 function revisarAvisoDelDia() {
+  if (!ajustes().avisoDiario) return;
   const ahora = new Date();
   if (almacen.datos.ultimoAviso === claveDia(ahora)) return;
   if (hora(ahora) < ajustes().horaAviso) return;
@@ -296,9 +304,17 @@ function revisarAvisoDelDia() {
   abrirPanel({ sinRobarFoco: true });
 }
 
+// Solo en la aplicación instalada: con `npm start` no se registra nada en el sistema.
 function aplicarInicioAutomatico() {
   if (!app.isPackaged) return;
   app.setLoginItemSettings({ openAtLogin: Boolean(ajustes().abrirAlIniciar) });
+}
+
+function cambiarInicioAutomatico(activo) {
+  ajustes().abrirAlIniciar = Boolean(activo);
+  almacen.guardar();
+  aplicarInicioAutomatico();
+  avisarCambio();
 }
 
 // ───────────────────────── Mensajes de la ventana ─────────────────────────
@@ -337,13 +353,13 @@ function registrarMensajes() {
     return avisarCambio();
   });
 
-  ipcMain.handle('telefono:validar', (_e, texto) => normalizarTelefono(texto, ajustes().codigoPais));
+  ipcMain.handle('telefono:validar', (_e, texto, pais) => normalizarTelefono(texto, pais ?? ajustes().pais));
 
   ipcMain.handle('paciente:guardar', (_e, datos) => {
     if (modoDemo()) {
       return { ok: false, error: 'En el modo demostración no se pueden guardar pacientes. Conecta tu calendario en Ajustes.' };
     }
-    const revisado = validarPaciente(datos, ajustes().codigoPais);
+    const revisado = validarPaciente(datos, ajustes().pais);
     if (!revisado.ok) return revisado;
 
     const { nombre, telefono, alias } = revisado;
@@ -389,8 +405,8 @@ function registrarMensajes() {
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(horaAviso)) {
       return { ok: false, error: 'La hora del aviso no es válida.' };
     }
-    const codigoPais = String(nuevos?.codigoPais ?? '').replace(/\D/g, '');
-    if (codigoPais.length > 3) return { ok: false, error: 'El código de país tiene hasta 3 dígitos (por ejemplo 56).' };
+    const pais = String(nuevos?.pais ?? '');
+    if (!buscarPais(pais)) return { ok: false, error: 'Elige un país de la lista.' };
 
     const direccion = String(nuevos?.calendarioUrl ?? '').trim();
     if (direccion) {
@@ -404,7 +420,9 @@ function registrarMensajes() {
     }
 
     Object.assign(ajustes(), {
-      mensaje, horaAviso, codigoPais, abrirAlIniciar: Boolean(nuevos?.abrirAlIniciar),
+      mensaje, horaAviso, pais,
+      avisoDiario: Boolean(nuevos?.avisoDiario),
+      abrirAlIniciar: Boolean(nuevos?.abrirAlIniciar),
     });
     almacen.guardar();
     aplicarInicioAutomatico();
@@ -441,7 +459,13 @@ function registrarMensajes() {
       { label: 'Abrir recordatorios', click: () => abrirPanel() },
       { label: 'Actualizar calendario', click: () => refrescarCalendario() },
       { type: 'separator' },
-      { label: 'Salir', click: () => app.quit() },
+      ...(app.isPackaged
+        ? [{
+          label: 'Abrir al encender el computador', type: 'checkbox', checked: Boolean(ajustes().abrirAlIniciar),
+          click: (item) => cambiarInicioAutomatico(item.checked),
+        }]
+        : []),
+      { label: 'Cerrar la burbuja', click: () => app.quit() },
     ]).popup({ window: burbuja });
   });
 }
@@ -463,10 +487,7 @@ function iniciar() {
 
   refrescarCalendario().finally(revisarAvisoDelDia);
   setInterval(refrescarCalendario, REFRESCO_MS);
-  setInterval(() => {
-    actualizarInsignia();
-    revisarAvisoDelDia();
-  }, 60 * 1000);
+  setInterval(revisarAvisoDelDia, 60 * 1000);
   powerMonitor.on('resume', () => refrescarCalendario().finally(revisarAvisoDelDia));
 
   app.on('second-instance', () => abrirPanel());

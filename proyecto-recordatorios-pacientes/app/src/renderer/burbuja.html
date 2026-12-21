@@ -8,11 +8,15 @@
 </head>
 <body>
   <button id="burbuja" class="burbuja" type="button" aria-label="Abrir recordatorios">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect class="marco" x="3" y="3" width="18" height="18" rx="3"/>
-      <rect class="punto" x="9.5" y="9.5" width="5" height="5" rx="1"/>
+    <!-- Logo, negro sobre blanco. Medidas en píxeles de pantalla (el dibujo mide 48):
+         aro de 3, cuadrado de 1 (tres veces más delgado y al 50 % de transparencia, ver el css),
+         y el punto del centro toca los cuatro lados del cuadrado: radio 4, lado del cuadrado 8
+         + su borde de 1. -->
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="aro" cx="24" cy="24" r="22.5"/>
+      <rect class="cuadrado" x="19.5" y="19.5" width="9" height="9"/>
+      <circle class="punto" cx="24" cy="24" r="4"/>
     </svg>
-    <span id="insignia" class="insignia" hidden>0</span>
   </button>
   <script src="burbuja.js"></script>
 </body>

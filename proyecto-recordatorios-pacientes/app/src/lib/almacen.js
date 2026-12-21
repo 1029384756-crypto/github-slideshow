@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { PAIS_POR_DEFECTO, paisDeNumero } = require('./paises');
 const { PLANTILLA_POR_DEFECTO } = require('./recordatorios');
 
 function datosIniciales() {
@@ -10,7 +11,8 @@ function datosIniciales() {
       calendarioCifrado: '', // dirección secreta iCal (cifrada)
       mensaje: PLANTILLA_POR_DEFECTO,
       horaAviso: '08:00',
-      codigoPais: '',
+      avisoDiario: true, // abrir el panel solo a la hora del aviso si hay mensajes por enviar
+      pais: PAIS_POR_DEFECTO, // país que aparece elegido al agregar un paciente
       abrirAlIniciar: true,
       posicion: null, // { x, y } de la burbuja
     },
@@ -34,7 +36,15 @@ class Almacen {
     if (!fs.existsSync(this.archivo)) return base;
     try {
       const leido = JSON.parse(fs.readFileSync(this.archivo, 'utf8'));
-      return { ...base, ...leido, ajustes: { ...base.ajustes, ...leido.ajustes } };
+      const datos = { ...base, ...leido, ajustes: { ...base.ajustes, ...leido.ajustes } };
+      // Versiones anteriores guardaban el código de país como número (por ejemplo "56").
+      if (datos.ajustes.codigoPais !== undefined) {
+        if (leido.ajustes?.pais === undefined) {
+          datos.ajustes.pais = paisDeNumero(datos.ajustes.codigoPais)?.codigo ?? base.ajustes.pais;
+        }
+        delete datos.ajustes.codigoPais;
+      }
+      return datos;
     } catch {
       // Archivo dañado: se aparta para no perderlo y se empieza de cero.
       const apartado = this.archivo.replace(/\.json$/, `.danado-${Date.now()}.json`);

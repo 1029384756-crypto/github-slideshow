@@ -7,9 +7,9 @@ const { inicioDelDia, sumarDias } = require('./fechas');
 // destinatario, para que nunca le llegue nada a nadie.
 const PACIENTES_DEMO = [
   { id: 'demo-1', nombre: 'Pepito Pérez', telefono: '56900000001', alias: [] },
-  { id: 'demo-2', nombre: 'Camila González', telefono: '56900000002', alias: [] },
-  { id: 'demo-3', nombre: 'Matías Rojas', telefono: '56900000003', alias: [] },
-  { id: 'demo-4', nombre: 'Sofía Díaz', telefono: '56900000004', alias: [] },
+  { id: 'demo-2', nombre: 'Camila González', telefono: '5491100000002', alias: [] },
+  { id: 'demo-3', nombre: 'Matías Rojas', telefono: '59890000003', alias: [] },
+  { id: 'demo-4', nombre: 'Sofía Díaz', telefono: '12025550004', alias: [] },
 ];
 
 function sesionesDemo(ahora) {

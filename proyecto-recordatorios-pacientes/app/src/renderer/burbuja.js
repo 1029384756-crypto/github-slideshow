@@ -3,7 +3,6 @@
 (() => {
   const api = window.api;
   const boton = document.getElementById('burbuja');
-  const insignia = document.getElementById('insignia');
   const UMBRAL_ARRASTRE = 4; // píxeles que hay que mover para que cuente como arrastre y no como clic
 
   let inicio = null;
@@ -46,13 +45,4 @@
   });
 
   api.burbuja.alCambiarCercania((cerca) => boton.classList.toggle('cerca', cerca));
-
-  api.burbuja.alCambiarPendientes((n) => {
-    insignia.hidden = n < 1;
-    insignia.textContent = n > 9 ? '9+' : String(n);
-    boton.setAttribute(
-      'aria-label',
-      n > 0 ? `Abrir recordatorios: ${n} mensaje${n === 1 ? '' : 's'} por enviar` : 'Abrir recordatorios',
-    );
-  });
 })();

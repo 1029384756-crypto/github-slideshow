@@ -94,7 +94,7 @@
         h('button', {
           class: 'secundario', type: 'button',
           onclick: () => ir('formulario', {
-            paciente: { nombre: item.titulo, alias: item.titulo, telefono: '' }, volverA: 'principal',
+            paciente: { nombre: item.titulo, alias: item.titulo, telefono: '', pais: estado.ajustes.pais }, volverA: 'principal',
           }),
         }, 'Es un paciente'),
         h('button', {
@@ -163,6 +163,17 @@
     );
   }
 
+  // Lista desplegable de países. En el formulario de un paciente se agrega «Otro país»,
+  // para números que se escriben completos con «+».
+  function selectorDePais({ id, conOtro }) {
+    const ordenados = [...estado.paises].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    return h(
+      'select', { id },
+      ordenados.map((x) => h('option', { value: x.codigo }, `${x.nombre} (+${x.prefijo})`)),
+      conOtro ? h('option', { value: '' }, 'Otro país (escribo el número con «+»)') : null,
+    );
+  }
+
   // ───────────── Pacientes ─────────────
 
   function vistaPacientes() {
@@ -179,11 +190,15 @@
       cuerpo.append(h('div', { class: 'fila' },
         h('div', { class: 'fila__texto' },
           h('div', { class: 'fila__nombre' }, p.nombre),
-          h('div', { class: 'fila__detalle' }, `+${p.telefono}`)),
+          h('div', { class: 'fila__detalle' }, `${p.paisNombre ? `${p.paisNombre} · ` : ''}+${p.telefono}`)),
         estado.demo ? null : h('button', {
           class: 'secundario', type: 'button',
           onclick: () => ir('formulario', {
-            paciente: { id: p.id, nombre: p.nombre, telefono: `+${p.telefono}`, alias: p.alias.join(', ') },
+            // Con país conocido se muestra el número sin el código; si no, completo con «+».
+            paciente: {
+              id: p.id, nombre: p.nombre, alias: p.alias.join(', '),
+              pais: p.pais, telefono: p.pais ? p.nacional : `+${p.telefono}`,
+            },
             volverA: 'pacientes',
           }),
         }, 'Editar')));
@@ -195,7 +210,9 @@
       h('footer', { class: 'pie' },
         estado.demo ? null : h('button', {
           class: 'primario', type: 'button',
-          onclick: () => ir('formulario', { paciente: { nombre: '', alias: '', telefono: '' }, volverA: 'pacientes' }),
+          onclick: () => ir('formulario', {
+            paciente: { nombre: '', alias: '', telefono: '', pais: estado.ajustes.pais }, volverA: 'pacientes',
+          }),
         }, 'Agregar paciente')),
     );
   }
@@ -206,10 +223,14 @@
     const editando = Boolean(p.id);
 
     const nombre = h('input', { id: 'f-nombre', type: 'text', value: p.nombre, autocomplete: 'off', required: true });
+    const pais = selectorDePais({ id: 'f-pais', conOtro: true });
+    pais.value = p.pais ?? estado.ajustes.pais;
+    const prefijo = h('span', { class: 'prefijo', 'aria-hidden': 'true' });
     const telefono = h('input', {
-      id: 'f-telefono', type: 'text', value: p.telefono, autocomplete: 'off', inputMode: 'tel', placeholder: '+56 9 1234 5678',
+      id: 'f-telefono', type: 'text', value: p.telefono, autocomplete: 'off', inputMode: 'tel',
     });
     const alias = h('input', { id: 'f-alias', type: 'text', value: p.alias, autocomplete: 'off' });
+    const filaTelefono = h('div', { class: 'telefono-fila' }, prefijo, telefono);
     const pistaTelefono = h('p', { class: 'pista', 'aria-live': 'polite' });
     const errorGeneral = h('p', { class: 'error-campo', role: 'alert' });
     const guardar = h('button', { class: 'primario', type: 'submit' }, 'Guardar');
@@ -220,7 +241,7 @@
         pistaTelefono.className = 'pista';
         return;
       }
-      const r = await api.validarTelefono(telefono.value);
+      const r = await api.validarTelefono(telefono.value, pais.value);
       if (r.ok) {
         pistaTelefono.textContent = `Se guardará como ${r.formato}`;
         pistaTelefono.className = 'pista pista--ok';
@@ -229,16 +250,28 @@
         pistaTelefono.className = mostrarError ? 'error-campo' : 'pista';
       }
     }
-    telefono.addEventListener('input', () => revisarTelefono(false));
+    // El prefijo se muestra al lado del número para que se vea qué país se está usando.
+    function mostrarPrefijo() {
+      const elegido = estado.paises.find((x) => x.codigo === pais.value);
+      const propio = /^\s*(\+|00)/.test(telefono.value); // si el número ya trae su «+», el prefijo no se usa
+      prefijo.hidden = !elegido;
+      prefijo.textContent = elegido ? `+${elegido.prefijo}` : '';
+      prefijo.classList.toggle('prefijo--omitido', propio);
+      telefono.placeholder = elegido ? 'Número, sin el código del país' : '+1 202 555 0123';
+      filaTelefono.classList.toggle('telefono-fila--sola', !elegido);
+    }
+    telefono.addEventListener('input', () => { mostrarPrefijo(); revisarTelefono(false); });
     telefono.addEventListener('blur', () => revisarTelefono(true));
+    pais.addEventListener('change', () => { mostrarPrefijo(); revisarTelefono(Boolean(telefono.value.trim())); });
+    mostrarPrefijo();
     if (p.telefono) revisarTelefono(false);
 
     const formulario = h(
       'form', { class: 'formulario', novalidate: true },
       h('div', { class: 'campo' }, h('label', { htmlFor: 'f-nombre' }, 'Nombre del paciente'), nombre),
+      h('div', { class: 'campo' }, h('label', { htmlFor: 'f-pais' }, 'País del WhatsApp'), pais),
       h('div', { class: 'campo' },
-        h('label', { htmlFor: 'f-telefono' }, 'WhatsApp'), telefono,
-        h('p', { class: 'pista' }, 'Con el código de país, por ejemplo +56 9 1234 5678.'),
+        h('label', { htmlFor: 'f-telefono' }, 'Número de WhatsApp'), filaTelefono,
         pistaTelefono),
       h('div', { class: 'campo' },
         h('label', { htmlFor: 'f-alias' }, 'Cómo aparece en tu calendario (opcional)'), alias,
@@ -256,7 +289,7 @@
       errorGeneral.textContent = '';
       guardar.disabled = true;
       const r = await api.guardarPaciente({
-        id: p.id, nombre: nombre.value, telefono: telefono.value, alias: alias.value,
+        id: p.id, nombre: nombre.value, telefono: telefono.value, pais: pais.value, alias: alias.value,
       });
       if (!r.ok) {
         // Cada error se muestra una sola vez, junto al campo que corresponde.
@@ -312,7 +345,9 @@
     mensaje.value = a.mensaje;
     const vistaPrevia = h('p', { class: 'vista-previa', 'aria-live': 'polite' });
     const hora = h('input', { id: 'a-hora', type: 'time', value: a.horaAviso });
-    const pais = h('input', { id: 'a-pais', type: 'text', value: a.codigoPais, inputMode: 'numeric', placeholder: '56', size: 4 });
+    const pais = selectorDePais({ id: 'a-pais', conOtro: false });
+    pais.value = a.pais;
+    const aviso = h('input', { id: 'a-aviso', type: 'checkbox', checked: a.avisoDiario });
     const iniciar = h('input', { id: 'a-iniciar', type: 'checkbox', checked: a.abrirAlIniciar });
     const error = h('p', { class: 'error-campo', role: 'alert' });
     const guardar = h('button', { class: 'primario', type: 'submit' }, 'Guardar');
@@ -347,18 +382,22 @@
         h('p', { class: 'pista' }, 'Puedes usar {nombre}, {cuando} (de mañana, del lunes…), {hora} y {nombre_completo}.'),
         vistaPrevia),
       h('div', { class: 'campo' },
-        h('label', { htmlFor: 'a-hora' }, 'Avisarme cada día a partir de las'), hora,
-        h('p', { class: 'pista' }, 'Si hay mensajes por enviar para mañana, se abre el panel a esa hora.')),
+        h('label', { class: 'casilla', htmlFor: 'a-aviso' }, aviso, 'Abrir el panel solo una vez al día, si hay mensajes por enviar'),
+        h('label', { htmlFor: 'a-hora' }, 'A partir de las'), hora,
+        h('p', { class: 'pista' }, 'Sin sonidos ni globos: solo se abre el panel, sin quitarte lo que estás escribiendo.')),
       h('div', { class: 'campo' },
-        h('label', { htmlFor: 'a-pais' }, 'Código de país por defecto'), pais,
-        h('p', { class: 'pista' }, 'Completa los números que escribas sin «+». Chile 56 · España 34 · México 52 · Argentina 54.')),
-      h('label', { class: 'casilla', htmlFor: 'a-iniciar' }, iniciar, 'Abrir la burbuja al encender el computador'),
+        h('label', { htmlFor: 'a-pais' }, 'País que aparece primero al agregar un paciente'), pais,
+        h('p', { class: 'pista' }, 'Cada paciente tiene su propio país; esto solo ahorra un clic.')),
+      estado.empaquetada
+        ? h('label', { class: 'casilla', htmlFor: 'a-iniciar' }, iniciar, 'Abrir la burbuja al encender el computador')
+        : h('p', { class: 'pista' }, 'La apertura al encender el computador solo funciona en la aplicación instalada.'),
       error,
       h('div', { class: 'acciones-formulario' },
         guardar,
         h('button', { class: 'secundario', type: 'button', onclick: () => ir('principal') }, 'Cancelar')),
       h('hr'),
-      h('button', { class: 'secundario peligro', type: 'button', onclick: () => api.salir() }, 'Cerrar la burbuja y salir'),
+      h('button', { class: 'secundario peligro', type: 'button', onclick: () => api.salir() }, 'Cerrar la burbuja'),
+      h('p', { class: 'pista' }, 'Para volver a abrirla, usa el acceso directo «Burbuja de recordatorios» del escritorio.'),
     );
 
     formulario.addEventListener('submit', async (e) => {
@@ -368,7 +407,8 @@
       guardar.textContent = 'Guardando…';
       const r = await api.guardarAjustes({
         calendarioUrl: direccion.value, mensaje: mensaje.value, horaAviso: hora.value,
-        codigoPais: pais.value, abrirAlIniciar: iniciar.checked,
+        pais: pais.value, avisoDiario: aviso.checked,
+        abrirAlIniciar: estado.empaquetada ? iniciar.checked : a.abrirAlIniciar,
       });
       if (!r.ok) {
         error.textContent = r.error;

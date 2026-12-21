@@ -18,7 +18,7 @@ fs.mkdirSync(path.join(dist, 'lib'), { recursive: true });
 fs.mkdirSync(path.join(dist, 'renderer'), { recursive: true });
 
 // En orden: cada módulo solo usa los anteriores.
-for (const nombre of ['fechas', 'telefono', 'recordatorios', 'demo', 'estado', 'pacientes']) {
+for (const nombre of ['fechas', 'paises', 'telefono', 'recordatorios', 'demo', 'estado', 'pacientes']) {
   const fuente = fs.readFileSync(path.join(app, 'lib', `${nombre}.js`), 'utf8');
   fs.writeFileSync(
     path.join(dist, 'lib', `${nombre}.js`),
@@ -40,4 +40,17 @@ for (const archivo of ['burbuja.css', 'burbuja.js', 'panel.css', 'panel.js']) {
 for (const archivo of fs.readdirSync(path.join(__dirname, 'fuente'))) {
   fs.copyFileSync(path.join(__dirname, 'fuente', archivo), path.join(dist, archivo));
 }
+
+// La página de la burbuja es la de la aplicación, tal cual, solo con las rutas de la vista previa
+// y el puente simulado (api-burbuja.js) en lugar del real (preload.js). Así el logo no puede
+// quedar distinto del de la aplicación.
+const reemplazar = (texto, de, a) => {
+  if (!texto.includes(de)) throw new Error(`burbuja.html cambió: no encuentro ${de}`);
+  return texto.replace(de, a);
+};
+let burbuja = fs.readFileSync(path.join(app, 'renderer', 'burbuja.html'), 'utf8');
+burbuja = burbuja.replace(/\s*<meta http-equiv="Content-Security-Policy"[^>]*>/, ''); // la página que la contiene ya fija sus reglas
+burbuja = reemplazar(burbuja, 'href="burbuja.css"', 'href="renderer/burbuja.css"');
+burbuja = reemplazar(burbuja, '<script src="burbuja.js"></script>', '<script src="api-burbuja.js"></script>\n  <script src="renderer/burbuja.js"></script>');
+fs.writeFileSync(path.join(dist, 'marco-burbuja.html'), burbuja);
 console.log('Listo: vista-previa/dist/index.html');

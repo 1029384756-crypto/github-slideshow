@@ -3,6 +3,7 @@
 const { etiquetaDia, sumarDias } = require('./fechas');
 const { construirDias, contarPendientes } = require('./recordatorios');
 const { PACIENTES_DEMO, sesionesDemo } = require('./demo');
+const { PAISES, paisDeNumero } = require('./paises');
 
 // Todo lo que las ventanas necesitan para dibujarse, calculado a partir de los
 // datos guardados y del calendario. Lo usan la aplicación y la vista previa.
@@ -26,13 +27,27 @@ function construirEstado({ ahora, demo, datos, enviadosDemo, calendario, empaque
     mananaEtiqueta: etiquetaDia(sumarDias(ahora, 1), ahora),
     dias,
     pendientes: contarPendientes(dias),
-    pacientes: pacientes.map((p) => ({ id: p.id, nombre: p.nombre, telefono: p.telefono, alias: p.alias ?? [] })),
+    paises: PAISES,
+    pacientes: pacientes.map((p) => {
+      // El país se deduce del número guardado: con él se muestra y se vuelve a separar al editar.
+      const pais = paisDeNumero(p.telefono);
+      return {
+        id: p.id,
+        nombre: p.nombre,
+        telefono: p.telefono,
+        alias: p.alias ?? [],
+        pais: pais?.codigo ?? '',
+        paisNombre: pais?.nombre ?? '',
+        nacional: pais ? p.telefono.slice(pais.prefijo.length) : '',
+      };
+    }),
     error: demo ? null : calendario.error,
     actualizadoEn: demo ? null : calendario.actualizadoEn,
     ajustes: {
       mensaje: datos.ajustes.mensaje,
       horaAviso: datos.ajustes.horaAviso,
-      codigoPais: datos.ajustes.codigoPais,
+      avisoDiario: datos.ajustes.avisoDiario,
+      pais: datos.ajustes.pais,
       abrirAlIniciar: datos.ajustes.abrirAlIniciar,
       calendarioConectado: !demo,
     },

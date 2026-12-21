@@ -7,12 +7,54 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test \"test/*.test.js\"",
+    "instalador": "electron-builder --win nsis --x64 --publish never",
+    "probar-empaquetado": "electron-builder --win dir --x64 --publish never"
   },
   "dependencies": {
     "ical.js": "^2.2.1"
   },
   "devDependencies": {
-    "electron": "^45.8.2"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "resedit": "^3.1.1"
+  },
+  "build": {
+    "appId": "app.burbuja.recordatorios",
+    "productName": "Burbuja de recordatorios",
+    "copyright": "Burbuja de recordatorios",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "afterPack": "build/poner-icono.js",
+    "artifactName": "Instalar-Burbuja-de-recordatorios-${version}.${ext}",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Burbuja de recordatorios",
+      "uninstallDisplayName": "Burbuja de recordatorios",
+      "deleteAppDataOnUninstall": false,
+      "language": "1034"
+    }
   }
 }

@@ -45,7 +45,7 @@ test('el estado nunca incluye la dirección secreta del calendario', () => {
 });
 
 test('validarPaciente acepta datos correctos y limpia el teléfono y los alias', () => {
-  const r = validarPaciente({ nombre: '  Pepito Pérez ', telefono: '9 1234 5678', alias: 'Pepito, Pepe P ,, ' }, '56');
+  const r = validarPaciente({ nombre: '  Pepito Pérez ', telefono: '9 1234 5678', alias: 'Pepito, Pepe P ,, ' }, 'CL');
   assert.deepEqual(r, { ok: true, nombre: 'Pepito Pérez', telefono: '56912345678', alias: ['Pepito', 'Pepe P'] });
 });
 
@@ -53,8 +53,44 @@ test('validarPaciente indica qué campo corregir', () => {
   assert.deepEqual(
     validarPaciente({ nombre: ' ', telefono: '+56912345678' }, '').campo, 'nombre',
   );
-  const sinTelefono = validarPaciente({ nombre: 'Ana', telefono: '123' }, '56');
+  const sinTelefono = validarPaciente({ nombre: 'Ana', telefono: '123' }, 'CL');
   assert.equal(sinTelefono.ok, false);
   assert.equal(sinTelefono.campo, 'telefono');
   assert.match(sinTelefono.error, /no parece válido/);
+});
+
+test('cada paciente puede ser de un país distinto del país por defecto', () => {
+  const uruguayo = validarPaciente({ nombre: 'Ana', telefono: '099 123 456', pais: 'UY' }, 'CL');
+  assert.equal(uruguayo.telefono, '59899123456');
+  const estadounidense = validarPaciente({ nombre: 'Bob', telefono: '202 555 0123', pais: 'US' }, 'CL');
+  assert.equal(estadounidense.telefono, '12025550123');
+  // «Otro país» (pais vacío): el número se escribe completo y no se usa el país por defecto.
+  assert.equal(validarPaciente({ nombre: 'Eva', telefono: '612345678', pais: '' }, 'CL').campo, 'telefono');
+  assert.equal(validarPaciente({ nombre: 'Eva', telefono: '+34 612 345 678', pais: '' }, 'CL').telefono, '34612345678');
+});
+
+test('el estado entrega el país y el número nacional de cada paciente', () => {
+  const datos = datosIniciales();
+  datos.pacientes.push(
+    { id: 'a', nombre: 'Ana', telefono: '59899123456', alias: [] },
+    { id: 'b', nombre: 'Bob', telefono: '12025550123', alias: [] },
+    { id: 'c', nombre: 'Cai', telefono: '999123456789', alias: [] }, // país que no está en la lista
+  );
+  const calendario = { sesiones: [], error: null, actualizadoEn: null };
+  const { pacientes, paises, ajustes } = construirEstado({ ahora: AHORA, demo: false, datos, enviadosDemo: {}, calendario });
+  assert.deepEqual(pacientes.map((p) => [p.pais, p.paisNombre, p.nacional]), [
+    ['UY', 'Uruguay', '99123456'],
+    ['US', 'Estados Unidos / Canadá', '2025550123'],
+    ['', '', ''],
+  ]);
+  assert.ok(paises.some((p) => p.codigo === 'CL' && p.prefijo === '56'));
+  assert.equal(ajustes.pais, 'CL');
+  assert.equal(ajustes.avisoDiario, true);
+});
+
+test('los pacientes de ejemplo son de distintos países', () => {
+  const estado = construirEstado({
+    ahora: AHORA, demo: true, datos: datosIniciales(), enviadosDemo: {}, calendario: null,
+  });
+  assert.deepEqual(estado.pacientes.map((p) => p.pais), ['CL', 'AR', 'UY', 'US']);
 });

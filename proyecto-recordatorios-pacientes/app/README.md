@@ -4,57 +4,82 @@ Aplicación de escritorio (Electron) para un profesional que atiende por cita co
 
 ## Qué hace
 
-- **Burbuja flotante**: un cuadrado con un cuadradito al centro, siempre por encima de las demás ventanas, que no aparece en la barra de tareas y no le quita el foco a lo que esté escribiendo. Se arrastra y recuerda su lugar.
+- **Una burbuja discreta**: un círculo blanco con un cuadrado y un punto al centro, en negro (el cuadrado, más delgado y a media transparencia). Flota sobre las demás ventanas, no aparece en la barra de tareas y no le quita el foco a lo que se esté escribiendo. Se arrastra y recuerda su lugar.
 - **Se aclara cuando el mouse pasa cerca** (a menos de 140 px) para no tapar lo que hay debajo. Si el mouse se queda encima unos 0,4 s, vuelve a verse sólida. Aun aclarada, se puede apretar.
-- **Número rojo** en la burbuja: cuántos mensajes de mañana faltan por enviar.
+- **Sin globos ni números**: no muestra contadores, ni insignias, ni notificaciones de Windows, ni sonidos. La única "alerta" es el panel del día (ver abajo), y se puede apagar.
 - **Panel** (al apretar la burbuja): las sesiones de mañana y de los próximos 7 días. Cada paciente trae su mensaje escrito y el botón **Enviar mensaje**, que abre WhatsApp en el chat de ese paciente con el texto ya puesto. **Él solo aprieta enviar**: la aplicación nunca manda nada sola.
-- **Aviso del día**: a la hora elegida (por defecto 08:00), si hay mensajes pendientes para mañana, el panel se abre solo, sin robarle el foco. Si el computador estaba apagado a esa hora, aparece al encenderlo.
-- **Pacientes**: se registran la primera vez que aparecen en el calendario (botón «Es un paciente»). Se guarda nombre, WhatsApp y cómo aparece escrito en el calendario.
+- **Panel del día** (se puede apagar en Ajustes): a la hora elegida (por defecto 08:00), si hay mensajes pendientes para mañana, el panel se abre solo, sin quitarle el foco a lo que esté haciendo. Si el computador estaba apagado a esa hora, aparece al encenderlo.
+- **Cada paciente con su país**: al registrar a un paciente se elige el país de su WhatsApp (Chile, Argentina, Uruguay, Estados Unidos…) y se escribe el número sin el código; el prefijo se agrega solo. Para un país que no esté en la lista, «Otro país» deja escribir el número completo con «+».
+- **Se abre al encender el computador** (se puede apagar en Ajustes o con clic derecho en la burbuja). Si todavía no hay internet al encender, reintenta solo a los 30 segundos, 1, 2 y 4 minutos.
+- **Acceso directo**: el instalador deja «Burbuja de recordatorios» en el escritorio y en el menú Inicio. Con doble clic la abre; si ya estaba abierta, abre su panel.
+- **Se cierra** con clic derecho en la burbuja → «Cerrar la burbuja», o en Ajustes → «Cerrar la burbuja».
 - **Lectura del calendario**: por la «dirección secreta en formato iCal» de Google Calendar. Solo lectura: no puede crear, mover ni borrar eventos. Entiende sesiones repetidas, días excluidos, sesiones movidas, canceladas y eventos de todo el día (estos últimos los ignora).
 
 El mensaje por defecto es `Hola {nombre}, te recuerdo la sesión de mañana.` y se cambia en Ajustes. Marcadores disponibles: `{nombre}` (primer nombre), `{nombre_completo}`, `{cuando}` (de mañana, del lunes…) y `{hora}`.
 
 ## Qué NO hace (todavía)
 
-Conteo de sesiones por paciente, deudas y pagos, historial de mensajes, instalador de un solo clic. Está todo en `../04-plan-tecnico.md`.
+Conteo de sesiones por paciente, deudas y pagos, historial de mensajes. Está todo en `../04-plan-tecnico.md`.
 
-## Cómo probarla
+## Instalarla en Windows
 
-Hace falta [Node.js](https://nodejs.org) 20 o más nuevo.
+El instalador es un solo archivo, `Instalar-Burbuja-de-recordatorios-0.1.0.exe` (unos 120 MB). Se instala para el usuario que lo abre, **sin pedir contraseña de administrador**, y al terminar abre la burbuja.
 
-```bash
-cd proyecto-recordatorios-pacientes/app
-npm install      # la primera vez descarga Electron (unos 100 MB)
-npm start
-```
+**Cómo conseguir el instalador.** No se puede armar desde Linux, así que lo arma un computador Windows de GitHub:
 
-Sin calendario conectado arranca en **modo demostración**: sesiones y pacientes de ejemplo, y el botón abre WhatsApp *sin destinatario*, así que nunca le llega nada a nadie.
+1. En github.com, en este repositorio: pestaña **Actions** → **Instalador de Windows** → **Run workflow**. (También se arma solo cuando cambia el código de la rama de desarrollo.)
+2. Al terminar (5 a 10 minutos), entrar a esa ejecución y bajar **Instalador-Burbuja-de-recordatorios** desde «Artifacts». Viene dentro de un `.zip`: descomprimirlo.
 
-Para usarla de verdad: **Ajustes → pegar la dirección secreta del calendario → Guardar**. La dirección se saca de Google Calendar (en el computador): rueda de configuración → Configuración → elegir el calendario de las sesiones → «Integrar el calendario» → «Dirección secreta en formato iCal».
+Otra opción, en un computador con Windows y [Node.js](https://nodejs.org) 22: `cd proyecto-recordatorios-pacientes/app`, `npm install`, `npm run instalador`. El archivo queda en la carpeta `dist`.
 
-Para quitar el modo demostración alcanza con conectar el calendario. Para ver la vista previa sin instalar nada, ver `../vista-previa/`.
+**Aviso de Windows al abrirlo.** El instalador no está firmado (la firma es un servicio de pago), así que Windows muestra «Windows protegió su PC». Hay que apretar **Más información** → **Ejecutar de todas formas**. Pasa solo con este instalador; es normal en programas sin firma.
+
+**Para quitarla**: Configuración de Windows → Aplicaciones → «Burbuja de recordatorios» → Desinstalar. Los datos (pacientes, ajustes) se conservan por si se vuelve a instalar.
+
+## Primer uso
+
+1. Al abrir por primera vez, la aplicación está en **modo demostración**: sesiones y pacientes de ejemplo, y el botón abre WhatsApp *sin destinatario*, así que nunca le llega nada a nadie.
+2. **Ajustes → pegar la dirección secreta del calendario → Guardar.** Se saca de Google Calendar en el computador: rueda de configuración → Configuración → el calendario de las sesiones → «Integrar el calendario» → «Dirección secreta en formato iCal».
+3. Elegir en Ajustes el **país que aparece primero** al agregar un paciente (por defecto Chile). Cada paciente puede tener otro.
+4. Cuando aparezca una sesión de alguien sin registrar: **Es un paciente** → elegir el país → escribir el número → Guardar. Las sesiones de eso que no son pacientes se descartan con **No es un paciente**.
+
+## Números de WhatsApp por país
+
+El prefijo del país se agrega solo y los ceros de adelante se quitan (por ejemplo, en Uruguay `099 123 456` pasa a `+598 99 123 456`). Si se escribe el número con «+», ese país manda sobre el elegido.
+
+**Argentina**: WhatsApp identifica los celulares como `54 9 + código de área + número`. La aplicación agrega el 9 si falta, y pide corregir si el número trae el 15 o dígitos de más (por ejemplo, `11 2345 6789`). Esta regla está probada con números inventados, pero **hay que confirmarla con un número argentino real**.
 
 ## Dónde guarda los datos
 
-En un solo archivo, `datos.json`, dentro de la carpeta «Burbuja de recordatorios» de los datos de aplicaciones del usuario (Windows: `%APPDATA%\Burbuja de recordatorios`; Mac: `~/Library/Application Support/Burbuja de recordatorios`). No usa ningún servidor. Guarda pacientes, teléfonos, ajustes y qué recordatorios ya se enviaron (se borran a los 30 días).
+En un solo archivo, `datos.json`, dentro de la carpeta «Burbuja de recordatorios» de los datos de aplicaciones del usuario (Windows: `%APPDATA%\Burbuja de recordatorios`). No usa ningún servidor. Guarda pacientes, teléfonos, ajustes y qué recordatorios ya se enviaron (se borran a los 30 días). No se guarda nada clínico.
 
 La dirección secreta del calendario se cifra con el almacén seguro del sistema (Windows/Mac). Si el sistema no lo ofrece, queda en el archivo sin cifrar. Nunca se envía a las ventanas de la aplicación.
 
-## Pruebas
+## Para quien desarrolla
 
 ```bash
-npm test         # 47 pruebas de la lógica (teléfonos, mensajes, calendario, datos)
+cd proyecto-recordatorios-pacientes/app
+npm install
+npm start                 # la abre sin instalar (modo desarrollo); descarga Electron la primera vez
+npm test                  # 57 pruebas de la lógica
+npm run instalador        # arma el .exe instalador (en Windows)
+npm run probar-empaquetado   # arma solo la carpeta del programa para Windows, sin instalador
+python3 build/generar-icono.py   # vuelve a dibujar el ícono (build/icon.ico) con Pillow
 ```
 
-La lógica vive en `src/lib/` y no depende de la pantalla. `src/main.js` crea las ventanas, `src/renderer/` es lo que se ve, y `src/preload.js` es lo único que las ventanas pueden pedirle al programa.
+La lógica vive en `src/lib/` y no depende de la pantalla. `src/main.js` crea las ventanas, `src/renderer/` es lo que se ve, y `src/preload.js` es lo único que las ventanas pueden pedirle al programa. `build/poner-icono.js` le pone al `.exe` el logo y el nombre al empaquetar, sin necesitar Windows ni Wine. Con `npm start` no se registra nada en el sistema (ni el inicio automático).
+
+Para ver cómo se ve sin instalar nada, ver `../vista-previa/`.
 
 ## Qué se probó y qué no
 
-**Probado** en Linux con pantalla virtual, manejando la aplicación real: abrir y cerrar el panel, enviar un mensaje (se comprobó el enlace exacto de WhatsApp), conectar un calendario local de prueba, registrar un paciente, cerrar y reabrir para ver que todo se guardó, arrastrar la burbuja con un mouse real, que se aclare al acercarse, y que el panel se ubique bien en el centro y en las esquinas de la pantalla.
+**Probado** en Linux con pantalla virtual, manejando la aplicación real (en desarrollo y ya empaquetada dentro de `app.asar`): abrir y cerrar el panel, enviar un mensaje (se comprobó el enlace exacto de WhatsApp, también para pacientes de Uruguay), conectar un calendario local de prueba, registrar pacientes de distintos países, cerrar y reabrir para ver que todo se guardó, arrastrar la burbuja con un mouse real, que se aclare al acercarse, que el panel se ubique bien en el centro y en las esquinas de la pantalla, el menú de clic derecho, que una segunda copia (doble clic en el acceso directo) abra el panel de la que ya corre, que el panel del día no se abra si se apagó, y que se recupere sola cuando no hay internet al arrancar. También se comprobó que el `.exe` para Windows sale con el logo, el nombre y la versión correctos.
 
-**Sin probar todavía:**
-- En Windows y Mac. La transparencia, el estar siempre encima y el no robar foco dependen del sistema.
-- Con un calendario real de Google (la prueba usó eventos con el mismo formato, pero armados a mano).
+**Sin probar todavía** (no hay Windows aquí):
+- **El instalador mismo.** No se pudo armar ni abrir aquí: se arma en el computador Windows de GitHub, y falta ver que se instale, cree el acceso directo y abra la burbuja.
+- La burbuja en Windows: la transparencia, el flotar encima de todo y el no robar foco dependen del sistema.
+- Abrir sola al encender el computador (el código está, pero solo se puede ver en un Windows real).
+- Con un calendario real de Google (la prueba usó eventos con el mismo formato, armados a mano).
 - El cifrado de la dirección con el almacén seguro (en la prueba no estaba disponible).
-- Abrir sola al encender el computador: solo actúa en la versión instalada, no con `npm start`.
+- Números reales de Argentina (ver arriba).
 - Cómo se ve con pantallas de alta resolución o varios monitores.

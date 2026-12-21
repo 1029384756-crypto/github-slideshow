@@ -14,17 +14,30 @@ test('un almacén nuevo trae los valores por defecto', () => {
   assert.equal(a.datos.ajustes.horaAviso, '08:00');
   assert.equal(a.datos.ajustes.mensaje, 'Hola {nombre}, te recuerdo la sesión {cuando}.');
   assert.deepEqual(a.datos.pacientes, []);
+  assert.equal(a.datos.ajustes.pais, 'CL');
+  assert.equal(a.datos.ajustes.avisoDiario, true);
+  assert.equal(a.datos.ajustes.abrirAlIniciar, true);
+});
+
+test('un archivo de una versión anterior con código de país numérico se actualiza', () => {
+  const carpeta = carpetaTemporal();
+  fs.writeFileSync(path.join(carpeta, 'datos.json'), JSON.stringify({ ajustes: { codigoPais: '598' }, pacientes: [] }));
+  const a = new Almacen(carpeta);
+  assert.equal(a.datos.ajustes.pais, 'UY');
+  assert.equal('codigoPais' in a.datos.ajustes, false);
+  fs.writeFileSync(path.join(carpeta, 'datos.json'), JSON.stringify({ ajustes: { codigoPais: '' } }));
+  assert.equal(new Almacen(carpeta).datos.ajustes.pais, 'CL');
 });
 
 test('lo guardado se recupera al abrir de nuevo', () => {
   const carpeta = carpetaTemporal();
   const a = new Almacen(carpeta);
   a.datos.pacientes.push({ id: 'x', nombre: 'Pepito', telefono: '5691', alias: [] });
-  a.datos.ajustes.codigoPais = '56';
+  a.datos.ajustes.pais = 'UY';
   a.guardar();
   const b = new Almacen(carpeta);
   assert.equal(b.datos.pacientes[0].nombre, 'Pepito');
-  assert.equal(b.datos.ajustes.codigoPais, '56');
+  assert.equal(b.datos.ajustes.pais, 'UY');
   assert.equal(b.datos.ajustes.horaAviso, '08:00'); // lo no guardado sigue con su valor por defecto
 });
 

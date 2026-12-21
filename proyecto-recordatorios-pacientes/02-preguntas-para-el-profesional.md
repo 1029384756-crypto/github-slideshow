@@ -15,7 +15,7 @@ Se puede contestar por escrito, por audio o en una llamada corta.
 ## Sus pacientes
 
 6. ⭐ ¿Cuántos pacientes activos tiene aproximadamente?
-7. ⭐ ¿En qué país están sus pacientes? (Define el código de país de los teléfonos.)
+7. ⭐ ¿En qué países están sus pacientes? (Cada paciente puede ser de un país distinto, y el prototipo deja elegir el país de cada uno. Esto solo define cuál aparece primero; por ahora, Chile.)
 8. ⭐ ¿Dónde tiene hoy los teléfonos de sus pacientes? ¿Los puede copiar a una lista, o prefiere ir ingresándolos uno por uno en la aplicación?
 9. ¿Cómo llama a sus pacientes en el calendario: nombre, nombre y apellido, apodo, iniciales?
 10. ¿Hay pacientes con el mismo nombre? ¿Hay pacientes que atiende en pareja o en familia?
