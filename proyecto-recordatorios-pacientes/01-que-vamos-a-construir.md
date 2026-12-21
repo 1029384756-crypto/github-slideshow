@@ -5,7 +5,7 @@ Esto es lo que entendimos de la conversación. Lo que figura como **por confirma
 ## 1. La burbuja
 
 - Ventana pequeña, sin marco, siempre por encima de las otras aplicaciones. No aparece como un programa normal.
-- Icono (decidido después): un círculo blanco con aro negro, un cuadrado alrededor del punto central y el punto. El cuadrado va 3 veces más delgado que el aro y al 50 % de transparencia; el punto toca sus cuatro lados. Sin números, insignias ni globos de notificación: tiene que pasar casi desapercibido.
+- Icono (decidido después): un círculo blanco con aro negro y un punto negro al centro, las mismas proporciones del logo de Formato Bruno. Se probó con un cuadrado alrededor del punto y se descartó. Sin números, insignias ni globos de notificación: tiene que pasar casi desapercibido. Colores y letras de Formato Bruno (terracota, Josefin Sans y Lora).
 - Se puede arrastrar y recuerda dónde la dejó.
 - **Se vuelve transparente cuando el mouse pasa cerca**, para no tapar lo que hay debajo.
 - **Por confirmar:** si se aclara al acercarse el mouse, ¿cómo la aprieta? Propuesta: se aclara mientras el mouse cruza cerca, y si el mouse se queda quieto encima durante unos instantes vuelve a verse sólida y se puede apretar.

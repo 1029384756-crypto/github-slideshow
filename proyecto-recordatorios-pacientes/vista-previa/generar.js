@@ -37,6 +37,8 @@ return module.exports;
 for (const archivo of ['burbuja.css', 'burbuja.js', 'panel.css', 'panel.js']) {
   fs.copyFileSync(path.join(app, 'renderer', archivo), path.join(dist, 'renderer', archivo));
 }
+// Las letras de la aplicación (Josefin Sans y Lora), con sus licencias.
+fs.cpSync(path.join(app, 'renderer', 'fuentes'), path.join(dist, 'renderer', 'fuentes'), { recursive: true });
 for (const archivo of fs.readdirSync(path.join(__dirname, 'fuente'))) {
   fs.copyFileSync(path.join(__dirname, 'fuente', archivo), path.join(dist, archivo));
 }

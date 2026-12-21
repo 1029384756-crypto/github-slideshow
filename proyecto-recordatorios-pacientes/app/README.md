@@ -4,15 +4,16 @@ Aplicación de escritorio (Electron) para un profesional que atiende por cita co
 
 ## Qué hace
 
-- **Una burbuja discreta**: un círculo blanco con un cuadrado y un punto al centro, en negro (el cuadrado, más delgado y a media transparencia). Flota sobre las demás ventanas, no aparece en la barra de tareas y no le quita el foco a lo que se esté escribiendo. Se arrastra y recuerda su lugar.
+- **Una burbuja discreta**: un círculo blanco con aro negro y un punto negro al centro. Flota sobre las demás ventanas, no aparece en la barra de tareas y no le quita el foco a lo que se esté escribiendo. Se arrastra y recuerda su lugar.
 - **Se aclara cuando el mouse pasa cerca** (a menos de 140 px) para no tapar lo que hay debajo. Si el mouse se queda encima unos 0,4 s, vuelve a verse sólida. Aun aclarada, se puede apretar.
-- **Sin globos ni números**: no muestra contadores, ni insignias, ni notificaciones de Windows, ni sonidos. La única "alerta" es el panel del día (ver abajo), y se puede apagar.
+- **Sin globos ni números**: no muestra contadores, ni insignias, ni notificaciones de Windows, ni sonidos. No se abre nada solo, salvo que se encienda el panel del día (ver abajo).
 - **Panel** (al apretar la burbuja): las sesiones de mañana y de los próximos 7 días. Cada paciente trae su mensaje escrito y el botón **Enviar mensaje**, que abre WhatsApp en el chat de ese paciente con el texto ya puesto. **Él solo aprieta enviar**: la aplicación nunca manda nada sola.
-- **Panel del día** (se puede apagar en Ajustes): a la hora elegida (por defecto 08:00), si hay mensajes pendientes para mañana, el panel se abre solo, sin quitarle el foco a lo que esté haciendo. Si el computador estaba apagado a esa hora, aparece al encenderlo.
+- **Panel del día** (viene **apagado**; se enciende en Ajustes con «Abrir el panel solo una vez al día»): a la hora elegida (por defecto 08:00), si hay mensajes pendientes para mañana, el panel se abre solo, sin quitarle el foco a lo que esté haciendo. Si el computador estaba apagado a esa hora, aparece al encenderlo.
 - **Cada paciente con su país**: al registrar a un paciente se elige el país de su WhatsApp (Chile, Argentina, Uruguay, Estados Unidos…) y se escribe el número sin el código; el prefijo se agrega solo. Para un país que no esté en la lista, «Otro país» deja escribir el número completo con «+».
 - **Se abre al encender el computador** (se puede apagar en Ajustes o con clic derecho en la burbuja). Si todavía no hay internet al encender, reintenta solo a los 30 segundos, 1, 2 y 4 minutos.
 - **Acceso directo**: el instalador deja «Burbuja de recordatorios» en el escritorio y en el menú Inicio. Con doble clic la abre; si ya estaba abierta, abre su panel.
 - **Se cierra** con clic derecho en la burbuja → «Cerrar la burbuja», o en Ajustes → «Cerrar la burbuja».
+- **Colores y letras de Formato Bruno**: tinta #141414 sobre blanco, terracota #B04A2A de acento, verde #2F6B4F y azul marino #1B2A4A de apoyo; Josefin Sans para títulos y botones, Lora para el texto. Bordes finos, esquinas casi rectas, sin sombras ni degradados. Las letras van incluidas en `src/renderer/fuentes/` (licencia OFL), así que no dependen de internet ni de que estén instaladas.
 - **Lectura del calendario**: por la «dirección secreta en formato iCal» de Google Calendar. Solo lectura: no puede crear, mover ni borrar eventos. Entiende sesiones repetidas, días excluidos, sesiones movidas, canceladas y eventos de todo el día (estos últimos los ignora).
 
 El mensaje por defecto es `Hola {nombre}, te recuerdo la sesión de mañana.` y se cambia en Ajustes. Marcadores disponibles: `{nombre}` (primer nombre), `{nombre_completo}`, `{cuando}` (de mañana, del lunes…) y `{hora}`.
@@ -40,7 +41,7 @@ Otra opción, en un computador con Windows y [Node.js](https://nodejs.org) 22: `
 
 1. Al abrir por primera vez, la aplicación está en **modo demostración**: sesiones y pacientes de ejemplo, y el botón abre WhatsApp *sin destinatario*, así que nunca le llega nada a nadie.
 2. **Ajustes → pegar la dirección secreta del calendario → Guardar.** Se saca de Google Calendar en el computador: rueda de configuración → Configuración → el calendario de las sesiones → «Integrar el calendario» → «Dirección secreta en formato iCal».
-3. Elegir en Ajustes el **país que aparece primero** al agregar un paciente (por defecto Chile). Cada paciente puede tener otro.
+3. Elegir en Ajustes el **país que aparece primero** al agregar un paciente (por defecto Chile). Cada paciente puede tener otro. Si se quiere que el panel se abra solo cada mañana, encender ahí «Abrir el panel solo una vez al día».
 4. Cuando aparezca una sesión de alguien sin registrar: **Es un paciente** → elegir el país → escribir el número → Guardar. Las sesiones de eso que no son pacientes se descartan con **No es un paciente**.
 
 ## Números de WhatsApp por país
@@ -73,7 +74,7 @@ Para ver cómo se ve sin instalar nada, ver `../vista-previa/`.
 
 ## Qué se probó y qué no
 
-**Probado** en Linux con pantalla virtual, manejando la aplicación real (en desarrollo y ya empaquetada dentro de `app.asar`): abrir y cerrar el panel, enviar un mensaje (se comprobó el enlace exacto de WhatsApp, también para pacientes de Uruguay), conectar un calendario local de prueba, registrar pacientes de distintos países, cerrar y reabrir para ver que todo se guardó, arrastrar la burbuja con un mouse real, que se aclare al acercarse, que el panel se ubique bien en el centro y en las esquinas de la pantalla, el menú de clic derecho, que una segunda copia (doble clic en el acceso directo) abra el panel de la que ya corre, que el panel del día no se abra si se apagó, y que se recupere sola cuando no hay internet al arrancar. También se comprobó que el `.exe` para Windows sale con el logo, el nombre y la versión correctos.
+**Probado** en Linux con pantalla virtual, manejando la aplicación real (en desarrollo y ya empaquetada dentro de `app.asar`): abrir y cerrar el panel, enviar un mensaje (se comprobó el enlace exacto de WhatsApp, también para pacientes de Uruguay), conectar un calendario local de prueba, registrar pacientes de distintos países, cerrar y reabrir para ver que todo se guardó, arrastrar la burbuja con un mouse real, que se aclare al acercarse, que el panel se ubique bien en el centro y en las esquinas de la pantalla, el menú de clic derecho, que una segunda copia (doble clic en el acceso directo) abra el panel de la que ya corre, que el panel del día venga apagado y solo se abra si se enciende, que las letras Josefin Sans y Lora se carguen de verdad, y que se recupere sola cuando no hay internet al arrancar. También se comprobó que el `.exe` para Windows sale con el logo, el nombre y la versión correctos.
 
 **Sin probar todavía** (no hay Windows aquí):
 - **El instalador mismo.** No se pudo armar ni abrir aquí: se arma en el computador Windows de GitHub, y falta ver que se instale, cree el acceso directo y abra la burbuja.

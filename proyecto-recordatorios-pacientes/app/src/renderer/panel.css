@@ -1,12 +1,24 @@
+/* Colores y letras de Formato Bruno: Josefin Sans (títulos y botones) + Lora (texto),
+   tinta #141414 sobre blanco, terracota #B04A2A de acento, verde #2F6B4F y azul marino #1B2A4A
+   de apoyo. Sin sombras, sin degradados, sin rellenos de color, bordes finos y esquinas casi rectas. */
+@font-face { font-family: "Josefin Sans"; font-weight: 400; font-style: normal; src: url("fuentes/josefin-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Josefin Sans"; font-weight: 600; font-style: normal; src: url("fuentes/josefin-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Josefin Sans"; font-weight: 700; font-style: normal; src: url("fuentes/josefin-sans-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Lora"; font-weight: 400; font-style: normal; src: url("fuentes/lora-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Lora"; font-weight: 400; font-style: italic; src: url("fuentes/lora-latin-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "Lora"; font-weight: 700; font-style: normal; src: url("fuentes/lora-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Lora"; font-weight: 700; font-style: italic; src: url("fuentes/lora-latin-700-italic.woff2") format("woff2"); }
+
 :root {
-  --tinta: #1e2b2d;
-  --suave: #5b6b6d;
-  --linea: #e4e1da;
-  --crema: #f7f5f0;
-  --verde: #17775a;
-  --verde-oscuro: #105a44;
-  --teal: #1f4e4a;
-  --terracota: #b8472f;
+  --tinta: #141414;
+  --suave: #5c5c5c; /* texto secundario: más oscuro que #767676, el mínimo permitido */
+  --linea: rgba(20, 20, 20, 0.3);
+  --acento: #b04a2a;
+  --acento-oscuro: #8d3a1f;
+  --verde: #2f6b4f;
+  --marino: #1b2a4a;
+  --titulos: "Josefin Sans", "Segoe UI", system-ui, sans-serif;
+  --cuerpo: "Lora", Georgia, serif;
 }
 
 * { box-sizing: border-box; }
@@ -16,10 +28,10 @@ html, body {
   height: 100%;
   background: transparent;
   color: var(--tinta);
-  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 14px/1.5 var(--cuerpo);
 }
 
-#raiz { height: 100%; padding: 14px; }
+#raiz { height: 100%; }
 
 .ventana {
   height: 100%;
@@ -27,10 +39,8 @@ html, body {
   flex-direction: column;
   overflow: hidden;
   background: #fff;
-  border: 1px solid var(--linea);
-  border-radius: 16px;
-  /* La sombra tiene que caber en los 14 px transparentes de la ventana, o se ve cortada. */
-  box-shadow: 0 1px 3px rgba(20, 30, 30, 0.25), 0 3px 10px rgba(20, 30, 30, 0.22);
+  border: 1px solid var(--tinta);
+  border-radius: 2px;
 }
 
 /* ── Cabecera y pie ── */
@@ -38,13 +48,13 @@ html, body {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 14px 12px 10px 16px;
-  background: var(--crema);
-  border-bottom: 1px solid var(--linea);
+  padding: 14px 12px 12px 18px;
+  background: #fff;
+  border-bottom: 2px solid var(--acento);
 }
 .cabecera__texto { flex: 1; min-width: 0; }
-.cabecera h1 { margin: 0; font-size: 17px; line-height: 1.25; }
-.cabecera__sub { margin: 2px 0 0; color: var(--suave); font-size: 12.5px; }
+.cabecera h1 { margin: 0; font: 700 22px/1.15 var(--titulos); }
+.cabecera__sub { margin: 4px 0 0; color: var(--suave); font-size: 13px; font-style: italic; }
 .cabecera__acciones { display: flex; align-items: center; gap: 2px; }
 
 .pie {
@@ -52,96 +62,113 @@ html, body {
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background: var(--crema);
+  background: #fff;
   border-top: 1px solid var(--linea);
 }
 
-.cuerpo { flex: 1; overflow-y: auto; padding: 4px 16px 16px; }
+.cuerpo { flex: 1; overflow-y: auto; padding: 4px 18px 16px; }
 
 .pie__espacio { flex: 1; }
-.pie__estado { color: var(--suave); font-size: 12.5px; }
+.pie__estado { color: var(--suave); font-size: 12.5px; font-style: italic; }
 
 /* ── Botones ── */
 button { font: inherit; cursor: pointer; }
 button:disabled { cursor: default; opacity: 0.6; }
-button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible {
-  outline: 2px solid var(--verde);
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--acento);
   outline-offset: 2px;
 }
 
 .primario, .secundario {
   min-height: 36px;
   padding: 7px 14px;
-  border-radius: 8px;
-  font-weight: 600;
+  border-radius: 2px;
+  font: 600 14px/1.2 var(--titulos);
+  letter-spacing: 0.02em;
 }
-.primario { color: #fff; background: var(--verde); border: 1px solid var(--verde); }
-.primario:hover:not(:disabled) { background: var(--verde-oscuro); }
-.secundario { color: var(--tinta); background: #fff; border: 1px solid #c9c5bb; }
-.secundario:hover:not(:disabled) { background: var(--crema); }
-.peligro { color: var(--terracota); border-color: var(--terracota); }
+.primario { color: #fff; background: var(--acento); border: 1px solid var(--acento); }
+.primario:hover:not(:disabled) { background: var(--acento-oscuro); border-color: var(--acento-oscuro); }
+.secundario { color: var(--tinta); background: #fff; border: 1px solid var(--tinta); }
+.secundario:hover:not(:disabled) { color: var(--acento); border-color: var(--acento); }
+.peligro { color: var(--acento); border-color: var(--acento); }
 
 .texto {
   min-height: 32px;
   padding: 4px 8px;
-  color: var(--teal);
+  color: var(--marino);
   background: transparent;
   border: 0;
-  border-radius: 6px;
-  font-weight: 600;
-  font-size: 13px;
+  border-radius: 2px;
+  font: 600 13.5px/1.2 var(--titulos);
 }
-.texto:hover:not(:disabled) { background: #e9efec; }
+.texto:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
 
 .enlace {
   padding: 0;
-  color: var(--verde-oscuro);
+  color: var(--acento);
   background: none;
   border: 0;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: underline;
+  text-underline-offset: 2.5px;
 }
 
-.cerrar { font-size: 22px; line-height: 1; padding: 2px 10px; }
+.cerrar { font-size: 28px; font-weight: 400; line-height: 1; padding: 0 10px 4px; }
 
-/* ── Avisos ── */
+/* ── Avisos: cuadros de borde fino, sin relleno ── */
 .aviso {
   margin: 12px 0 4px;
   padding: 10px 12px;
-  background: #fff4e0;
-  border: 1px solid #e8c98a;
-  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--tinta);
+  border-radius: 2px;
   font-size: 13px;
 }
-.aviso--error { background: #fdecea; border-color: #e5a79d; }
+.aviso--error { border-color: var(--acento); }
+.aviso--error { color: var(--acento-oscuro); font-weight: 700; }
 
 /* ── Lista de sesiones ── */
 .grupo__titulo {
-  margin: 16px 0 2px;
+  margin: 18px 0 2px;
   color: var(--suave);
-  font-size: 13px;
-  font-weight: 600;
+  font: 600 12.5px/1.3 var(--titulos);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
-.grupo--manana .grupo__titulo { color: var(--teal); font-size: 14.5px; }
-.vacio { margin: 8px 0 0; color: var(--suave); }
+.grupo--manana .grupo__titulo {
+  margin-top: 14px;
+  color: var(--tinta);
+  font-size: 17px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.grupo--manana .grupo__titulo::after {
+  content: "";
+  display: block;
+  width: 30px;
+  height: 3px;
+  margin: 6px 0 2px;
+  background: var(--acento);
+}
+.vacio { margin: 8px 0 0; color: var(--suave); font-style: italic; }
 
 .lista { margin: 0; padding: 0; list-style: none; }
 
 .tarjeta {
   display: grid;
-  grid-template-columns: 46px 1fr;
+  grid-template-columns: 48px 1fr;
   gap: 10px;
   padding: 10px 0;
   border-bottom: 1px solid var(--linea);
 }
 .lista .tarjeta:last-child { border-bottom: 0; }
-.tarjeta__hora { padding-top: 1px; color: var(--teal); font-weight: 700; font-variant-numeric: tabular-nums; }
-.tarjeta__nombre { font-weight: 600; overflow-wrap: anywhere; }
-.tarjeta--sin .tarjeta__nombre { color: var(--suave); font-weight: 500; }
-.tarjeta__mensaje { margin: 3px 0 8px; color: var(--suave); font-size: 12.5px; font-style: italic; }
-.tarjeta__aviso { margin: 3px 0 8px; color: var(--suave); font-size: 12.5px; }
+.tarjeta__hora { padding-top: 1px; font: 700 15px/1.3 var(--titulos); font-variant-numeric: tabular-nums; }
+.tarjeta__nombre { font: 600 15px/1.3 var(--titulos); overflow-wrap: anywhere; }
+.tarjeta--sin .tarjeta__nombre { color: var(--suave); }
+.tarjeta__mensaje { margin: 4px 0 8px; color: var(--suave); font-size: 13px; font-style: italic; }
+.tarjeta__aviso { margin: 4px 0 8px; color: var(--suave); font-size: 13px; }
 .tarjeta__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.enviado { color: var(--verde-oscuro); font-size: 12.5px; font-weight: 700; }
+.enviado { color: var(--verde); font: 700 13px/1.2 var(--titulos); }
 
 /* ── Pacientes ── */
 .fila {
@@ -152,68 +179,60 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus
   border-bottom: 1px solid var(--linea);
 }
 .fila__texto { flex: 1; min-width: 0; }
-.fila__nombre { font-weight: 600; overflow-wrap: anywhere; }
-.fila__detalle { color: var(--suave); font-size: 12.5px; }
+.fila__nombre { font: 600 15px/1.3 var(--titulos); overflow-wrap: anywhere; }
+.fila__detalle { color: var(--suave); font-size: 13px; }
 
 /* ── Formularios ── */
 .formulario { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; }
 .campo { display: flex; flex-direction: column; gap: 4px; }
-.campo label, .campo__titulo { font-weight: 600; font-size: 13px; }
-.campo input[type="text"], .campo input[type="password"], .campo input[type="time"], .campo textarea {
+.campo label, .campo__titulo { font: 600 13.5px/1.3 var(--titulos); }
+.campo input[type="text"], .campo input[type="password"], .campo input[type="time"], .campo textarea, .campo select {
   width: 100%;
   padding: 9px 10px;
   color: var(--tinta);
   background: #fff;
-  border: 1px solid #c9c5bb;
-  border-radius: 8px;
-  font: inherit;
+  border: 1px solid var(--tinta);
+  border-radius: 2px;
+  font: 14px/1.4 var(--cuerpo);
 }
 .campo textarea { min-height: 76px; resize: vertical; }
+::placeholder { color: #767676; opacity: 1; }
 .pista { margin: 0; color: var(--suave); font-size: 12.5px; }
-.pista--ok { color: var(--verde-oscuro); font-weight: 600; }
-.error-campo { margin: 0; color: #a3321d; font-size: 12.5px; font-weight: 600; }
+.pista--ok { color: var(--verde); font-weight: 700; }
+.error-campo { margin: 0; color: var(--acento); font-size: 12.5px; font-weight: 700; }
 .casilla { display: flex; align-items: flex-start; gap: 8px; }
-.casilla input { margin-top: 3px; }
+.casilla input { margin-top: 3px; accent-color: var(--acento); }
 .vista-previa {
   margin: 0;
   padding: 8px 10px;
-  background: var(--crema);
-  border-radius: 8px;
+  background: #fff;
+  border: 1px solid var(--linea);
+  border-radius: 2px;
   font-size: 13px;
+  font-style: italic;
 }
 .acciones-formulario { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 
 details { font-size: 13px; }
-summary { cursor: pointer; color: var(--verde-oscuro); font-weight: 600; }
+summary { cursor: pointer; color: var(--acento); font: 600 13px/1.4 var(--titulos); }
 details ol { margin: 6px 0 0; padding-left: 20px; }
 hr { margin: 18px 0 12px; border: 0; border-top: 1px solid var(--linea); }
 
 /* ── País y número de WhatsApp ── */
-.campo select {
-  width: 100%;
-  padding: 9px 10px;
-  color: var(--tinta);
-  background: #fff;
-  border: 1px solid #c9c5bb;
-  border-radius: 8px;
-  font: inherit;
-}
-.campo select:focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; }
-
 .telefono-fila { display: flex; align-items: stretch; }
-.telefono-fila input[type="text"] { flex: 1; min-width: 0; border-radius: 0 8px 8px 0; }
-.telefono-fila--sola input[type="text"] { border-radius: 8px; }
+.telefono-fila input[type="text"] { flex: 1; min-width: 0; border-radius: 0 2px 2px 0; }
+.telefono-fila--sola input[type="text"] { border-radius: 2px; }
 .prefijo {
   display: flex;
   align-items: center;
   padding: 0 10px;
   color: var(--tinta);
-  background: var(--crema);
-  border: 1px solid #c9c5bb;
+  background: #fff;
+  border: 1px solid var(--tinta);
   border-right: 0;
-  border-radius: 8px 0 0 8px;
-  font-weight: 700;
+  border-radius: 2px 0 0 2px;
+  font: 700 14px/1 var(--titulos);
   font-variant-numeric: tabular-nums;
 }
 .prefijo[hidden] { display: none; }
-.prefijo--omitido { color: #9aa5a6; text-decoration: line-through; }
+.prefijo--omitido { color: var(--suave); text-decoration: line-through; }

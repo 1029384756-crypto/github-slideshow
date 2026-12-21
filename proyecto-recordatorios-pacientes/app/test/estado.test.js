@@ -85,7 +85,7 @@ test('el estado entrega el país y el número nacional de cada paciente', () => 
   ]);
   assert.ok(paises.some((p) => p.codigo === 'CL' && p.prefijo === '56'));
   assert.equal(ajustes.pais, 'CL');
-  assert.equal(ajustes.avisoDiario, true);
+  assert.equal(ajustes.avisoDiario, false);
 });
 
 test('los pacientes de ejemplo son de distintos países', () => {

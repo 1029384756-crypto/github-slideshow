@@ -15,7 +15,7 @@ test('un almacén nuevo trae los valores por defecto', () => {
   assert.equal(a.datos.ajustes.mensaje, 'Hola {nombre}, te recuerdo la sesión {cuando}.');
   assert.deepEqual(a.datos.pacientes, []);
   assert.equal(a.datos.ajustes.pais, 'CL');
-  assert.equal(a.datos.ajustes.avisoDiario, true);
+  assert.equal(a.datos.ajustes.avisoDiario, false, 'el panel del día viene apagado');
   assert.equal(a.datos.ajustes.abrirAlIniciar, true);
 });
 

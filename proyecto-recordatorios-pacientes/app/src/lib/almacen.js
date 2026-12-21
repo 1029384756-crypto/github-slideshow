@@ -11,7 +11,7 @@ function datosIniciales() {
       calendarioCifrado: '', // dirección secreta iCal (cifrada)
       mensaje: PLANTILLA_POR_DEFECTO,
       horaAviso: '08:00',
-      avisoDiario: true, // abrir el panel solo a la hora del aviso si hay mensajes por enviar
+      avisoDiario: false, // si se enciende: abrir el panel solo a la hora del aviso, si hay mensajes por enviar
       pais: PAIS_POR_DEFECTO, // país que aparece elegido al agregar un paciente
       abrirAlIniciar: true,
       posicion: null, // { x, y } de la burbuja

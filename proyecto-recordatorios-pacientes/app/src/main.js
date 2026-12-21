@@ -16,9 +16,8 @@ const { cifrar, descifrar } = require('./lib/secreto');
 const { construirEnlaceWhatsApp, normalizarTelefono } = require('./lib/telefono');
 
 const TAMANO_BURBUJA = 64;
-const MARGEN_SOMBRA = 14; // margen transparente alrededor del panel, para que se vea su sombra
-const PANEL_ANCHO = 380 + MARGEN_SOMBRA * 2;
-const PANEL_ALTO = 560 + MARGEN_SOMBRA * 2;
+const PANEL_ANCHO = 380;
+const PANEL_ALTO = 560;
 const RADIO_TRANSPARENCIA = 140; // a cuántos píxeles de la burbuja empieza a aclararse
 const ESPERA_SOLIDA_MS = 400; // cuánto debe quedarse el mouse encima para que vuelva a verse sólida
 const REFRESCO_MS = 10 * 60 * 1000;
@@ -221,8 +220,8 @@ function crearPanel() {
 function posicionDelPanel() {
   const b = burbuja.getBounds();
   const area = screen.getDisplayMatching(b).workArea;
-  const ancho = PANEL_ANCHO - MARGEN_SOMBRA * 2; // lo que se ve, sin el margen de la sombra
-  const alto = PANEL_ALTO - MARGEN_SOMBRA * 2;
+  const ancho = PANEL_ANCHO;
+  const alto = PANEL_ALTO;
   const hueco = 8;
   const enLaDerecha = b.x + b.width / 2 > area.x + area.width / 2;
   const xAlineada = enLaDerecha ? b.x + b.width - ancho : b.x;
@@ -241,7 +240,7 @@ function posicionDelPanel() {
   }
   x = limitar(x, area.x, area.x + area.width - ancho);
   y = limitar(y, area.y, area.y + area.height - alto);
-  return { x: Math.round(x - MARGEN_SOMBRA), y: Math.round(y - MARGEN_SOMBRA) };
+  return { x: Math.round(x), y: Math.round(y) };
 }
 
 const panelVisible = () => Boolean(panel && !panel.isDestroyed() && panel.isVisible());

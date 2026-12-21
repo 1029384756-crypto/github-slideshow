@@ -8,14 +8,11 @@
 </head>
 <body>
   <button id="burbuja" class="burbuja" type="button" aria-label="Abrir recordatorios">
-    <!-- Logo, negro sobre blanco. Medidas en píxeles de pantalla (el dibujo mide 48):
-         aro de 3, cuadrado de 1 (tres veces más delgado y al 50 % de transparencia, ver el css),
-         y el punto del centro toca los cuatro lados del cuadrado: radio 4, lado del cuadrado 8
-         + su borde de 1. -->
-    <svg viewBox="0 0 48 48" aria-hidden="true">
-      <circle class="aro" cx="24" cy="24" r="22.5"/>
-      <rect class="cuadrado" x="19.5" y="19.5" width="9" height="9"/>
-      <circle class="punto" cx="24" cy="24" r="4"/>
+    <!-- Logo: un círculo con un punto al centro, negro sobre blanco. Mismas proporciones que el
+         logo de Formato Bruno (aro de 3 y punto de radio 3,5 en un círculo de radio 14,5). -->
+    <svg viewBox="1.5 1.5 29 29" aria-hidden="true">
+      <circle class="aro" cx="16" cy="16" r="13"/>
+      <circle class="punto" cx="16" cy="16" r="3.5"/>
     </svg>
   </button>
   <script src="burbuja.js"></script>

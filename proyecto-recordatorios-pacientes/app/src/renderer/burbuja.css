@@ -8,8 +8,8 @@ html, body {
   -webkit-user-select: none;
 }
 
-/* Un círculo blanco de 48 px con el logo en negro. Sin colores, sin números, sin globos:
-   tiene que pasar casi desapercibido. El dibujo mide 48, igual que la burbuja: 1 unidad = 1 píxel. */
+/* Un círculo blanco de 48 px con el logo en negro (#141414). Sin colores, sin sombras, sin números,
+   sin globos: tiene que pasar casi desapercibido. */
 .burbuja {
   position: absolute;
   top: 8px;
@@ -23,15 +23,13 @@ html, body {
   cursor: grab;
   opacity: 0.92;
   transition: opacity 0.25s ease, transform 0.15s ease;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3)); /* cabe en los 8 px libres de la ventana */
 }
 
 .burbuja:hover { transform: scale(1.05); opacity: 1; }
 .burbuja.arrastrando { cursor: grabbing; transform: scale(1.1); opacity: 1; }
 .burbuja.cerca { opacity: 0.2; }
-.burbuja:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+.burbuja:focus-visible { outline: 2px solid #b04a2a; outline-offset: 2px; }
 
 .burbuja svg { display: block; width: 48px; height: 48px; }
-.burbuja .aro { fill: #fff; stroke: #000; stroke-width: 3; }
-.burbuja .cuadrado { fill: none; stroke: #000; stroke-opacity: 0.5; stroke-width: 1; shape-rendering: crispEdges; } /* 3 veces más delgado que el aro y a media transparencia */
-.burbuja .punto { fill: #000; }
+.burbuja .aro { fill: #fff; stroke: #141414; stroke-width: 3; }
+.burbuja .punto { fill: #141414; }

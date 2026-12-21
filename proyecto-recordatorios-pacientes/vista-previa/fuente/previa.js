@@ -10,16 +10,14 @@
   const zonaAviso = document.getElementById('aviso');
 
   const TAMANO_BURBUJA = 64;
-  const MARGEN_SOMBRA = 14;
-  const PANEL_ANCHO = 408;
-  const PANEL_ALTO = 588;
+  const PANEL_ANCHO = 380;
+  const PANEL_ALTO = 560;
   const RADIO_TRANSPARENCIA = 140;
   const ESPERA_SOLIDA_MS = 400;
 
   let pos = { x: 0, y: 120 };
   let arrastre = null;
   let panelAbierto = false;
-  let pendientes = 0;
   let cerca = false;
   let temporizadorSolido = null;
   let temporizadorAviso = null;
@@ -40,8 +38,8 @@
   // Igual que posicionDelPanel() de main.js: debajo si cabe, si no arriba, si no al costado.
   function colocarPanel() {
     const a = area();
-    const ancho = PANEL_ANCHO - MARGEN_SOMBRA * 2;
-    const alto = PANEL_ALTO - MARGEN_SOMBRA * 2;
+    const ancho = PANEL_ANCHO;
+    const alto = PANEL_ALTO;
     const hueco = 8;
     const enLaDerecha = pos.x + TAMANO_BURBUJA / 2 > a.ancho / 2;
     const xAlineada = enLaDerecha ? pos.x + TAMANO_BURBUJA - ancho : pos.x;
@@ -59,8 +57,8 @@
     }
     x = limitar(x, 0, a.ancho - ancho);
     y = limitar(y, 0, a.alto - alto);
-    marcoPanel.style.left = `${x - MARGEN_SOMBRA}px`;
-    marcoPanel.style.top = `${y - MARGEN_SOMBRA}px`;
+    marcoPanel.style.left = `${x}px`;
+    marcoPanel.style.top = `${y}px`;
   }
 
   function fijarCerca(valor) {
@@ -146,9 +144,6 @@
 
   function desdePanel(m) {
     switch (m.t) {
-      case 'pendientes':
-        pendientes = m.v; // solo para el aviso del día; la burbuja no muestra números
-        break;
       case 'cerrar':
         cerrarPanel();
         break;
@@ -207,8 +202,4 @@
   pos = { x: Math.max(0, area().ancho - TAMANO_BURBUJA - 28), y: 120 };
   ajustarBurbuja();
 
-  // Como el aviso del día: poco después de cargar, si hay mensajes por enviar, se abre el panel solo.
-  setTimeout(() => {
-    if (pendientes > 0 && !panelAbierto && !arrastre) abrirPanel();
-  }, 900);
 })();

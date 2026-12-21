@@ -47,11 +47,7 @@
   }
 
   window.api = {
-    obtenerEstado: async () => {
-      const actual = estado();
-      aviso({ t: 'pendientes', v: actual.pendientes });
-      return actual;
-    },
+    obtenerEstado: async () => estado(),
     actualizar: async () => {
       if (conectado) calendario = { ...calendario, actualizadoEn: new Date().toISOString() };
       return cambio();
