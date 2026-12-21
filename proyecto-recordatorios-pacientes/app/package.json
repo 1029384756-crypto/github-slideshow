@@ -1,0 +1,18 @@
+{
+  "name": "burbuja-recordatorios",
+  "productName": "Burbuja de recordatorios",
+  "version": "0.1.0",
+  "description": "Burbuja flotante que recuerda a quién avisar para la sesión de mañana y abre WhatsApp con el mensaje listo.",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "ical.js": "^2.2.1"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  }
+}
