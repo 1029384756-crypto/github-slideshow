@@ -13,6 +13,7 @@ function datosIniciales() {
       horaAviso: '08:00',
       avisoDiario: false, // si se enciende: abrir el panel solo a la hora del aviso, si hay mensajes por enviar
       pais: PAIS_POR_DEFECTO, // país que aparece elegido al agregar un paciente
+      whatsappBruno: '', // WhatsApp de Bruno (solo dígitos): se escribe una vez en la aplicación, nunca va en el código
       abrirAlIniciar: true,
       posicion: null, // { x, y } de la burbuja
     },

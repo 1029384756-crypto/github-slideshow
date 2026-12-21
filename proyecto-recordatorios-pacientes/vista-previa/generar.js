@@ -18,7 +18,7 @@ fs.mkdirSync(path.join(dist, 'lib'), { recursive: true });
 fs.mkdirSync(path.join(dist, 'renderer'), { recursive: true });
 
 // En orden: cada módulo solo usa los anteriores.
-for (const nombre of ['fechas', 'paises', 'telefono', 'recordatorios', 'demo', 'contacto', 'mejoras', 'estado', 'pacientes']) {
+for (const nombre of ['fechas', 'paises', 'telefono', 'recordatorios', 'demo', 'mejoras', 'estado', 'pacientes']) {
   const fuente = fs.readFileSync(path.join(app, 'lib', `${nombre}.js`), 'utf8');
   fs.writeFileSync(
     path.join(dist, 'lib', `${nombre}.js`),

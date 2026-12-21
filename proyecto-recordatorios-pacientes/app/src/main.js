@@ -510,6 +510,25 @@ function registrarMensajes() {
     return { ok: true, estado: avisarCambio() };
   });
 
+  // El WhatsApp de Bruno no viene en el código: Adriano lo escribe una vez y queda solo en este
+  // computador. Texto vacío = quitarlo. En el registro nunca se anota el número.
+  ipcMain.handle('bruno:guardar-numero', (_e, texto, pais) => {
+    if (!String(texto ?? '').trim()) {
+      ajustes().whatsappBruno = '';
+      almacen.guardar();
+      anotar('info', 'Se quitó el WhatsApp de Bruno');
+      return { ok: true, estado: avisarCambio() };
+    }
+    const r = normalizarTelefono(texto, pais ?? ajustes().pais);
+    if (!r.ok) return r;
+    ajustes().whatsappBruno = r.digitos;
+    almacen.guardar();
+    anotar('info', 'Se guardó el WhatsApp de Bruno');
+    return { ok: true, estado: avisarCambio() };
+  });
+
+  const FALTA_NUMERO = { ok: false, faltaNumero: true, error: 'Falta el WhatsApp de Bruno: escríbelo una vez y queda guardado en este computador.' };
+
   ipcMain.handle('mejoras:borrar', (_e, id) => {
     if (mejoras.borrarPendiente(almacen.datos.mejoras, String(id))) almacen.guardar();
     return avisarCambio();
@@ -518,7 +537,9 @@ function registrarMensajes() {
   // Abre WhatsApp con las notas pendientes. NO las marca como enviadas: la aplicación no puede
   // saber si realmente se apretó «enviar», así que se lo pregunta a Adriano (mejoras:marcar-enviadas).
   ipcMain.handle('mejoras:whatsapp', () => {
-    const m = mejoras.mensajeParaBruno({ mejoras: almacen.datos.mejoras, version: app.getVersion() });
+    const numero = ajustes().whatsappBruno;
+    if (!numero) return FALTA_NUMERO;
+    const m = mejoras.mensajeParaBruno({ mejoras: almacen.datos.mejoras, version: app.getVersion(), numero });
     if (!m.ids.length) return { ok: false, error: 'No hay notas pendientes para enviar.' };
     abrirEnlace(m.enlace);
     anotar('info', `Se abrió WhatsApp con ${m.ids.length} nota(s) para Bruno`);
@@ -607,9 +628,11 @@ function registrarMensajes() {
   });
 
   ipcMain.handle('exportar:whatsapp', (_e, conDatos) => {
-    abrirEnlace(mejoras.mensajeDeExportacion({ conDatos: Boolean(conDatos), version: app.getVersion() }));
+    const numero = ajustes().whatsappBruno;
+    if (!numero) return FALTA_NUMERO;
+    abrirEnlace(mejoras.mensajeDeExportacion({ conDatos: Boolean(conDatos), version: app.getVersion(), numero }));
     anotar('info', 'Se abrió WhatsApp para avisarle a Bruno de la exportación');
-    return true;
+    return { ok: true };
   });
 
   ipcMain.on('panel:cerrar', cerrarPanel);

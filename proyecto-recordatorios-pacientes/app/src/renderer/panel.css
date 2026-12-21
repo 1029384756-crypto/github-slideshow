@@ -184,6 +184,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 /* ── Formularios ── */
 .formulario { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; }
+.formulario--compacto { padding-top: 6px; }
 .campo { display: flex; flex-direction: column; gap: 4px; }
 .campo label, .campo__titulo { font: 600 13.5px/1.3 var(--titulos); }
 .campo input[type="text"], .campo input[type="password"], .campo input[type="time"], .campo textarea, .campo select {

@@ -1,13 +1,17 @@
 'use strict';
 
 const crypto = require('node:crypto');
-const { WHATSAPP_BRUNO } = require('./contacto');
 
 // Las notas de Adriano sobre lo que falla o lo que quiere mejorar. Se van juntando en la
 // aplicación; cada una queda marcada con el día en que se le envió a Bruno (o como pendiente).
 
 const LARGO_MAXIMO_NOTA = 600;
 const LARGO_MAXIMO_ENLACE = 1800; // las direcciones muy largas fallan en algunos navegadores
+
+// El número de Bruno NO está en el código (el repositorio es público): Adriano lo escribe una vez
+// en la aplicación y queda guardado solo en su computador. Llega aquí ya como dígitos (con código
+// de país, sin «+»), tal como lo pide wa.me.
+const enlaceDeWhatsApp = (numero, texto) => `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 
 const dos = (n) => String(n).padStart(2, '0');
 const diaMes = (d) => `${dos(d.getDate())}/${dos(d.getMonth() + 1)}`;
@@ -56,12 +60,13 @@ function borrarPendiente(mejoras, id) {
  * Arma el mensaje de WhatsApp con las notas pendientes, de la más antigua a la más nueva,
  * sin pasarse del largo que aguanta un enlace. Devuelve el texto y qué notas entraron.
  */
-function mensajeParaBruno({ mejoras, version, ahora = new Date() }) {
+function mensajeParaBruno({ mejoras, version, numero, ahora = new Date() }) {
+  if (!numero) return { texto: '', ids: [], quedan: 0, cortadas: [], enlace: '', faltaNumero: true };
   const lista = pendientes(mejoras).sort((a, b) => (a.creadoEn < b.creadoEn ? -1 : 1));
   if (!lista.length) return { texto: '', ids: [], quedan: 0, cortadas: [], enlace: '' };
 
   const encabezado = `Hola Bruno, estas son mis notas sobre la aplicación${version ? ` (versión ${version})` : ''}, ${diaMesAnio(ahora)}:`;
-  const enlaceDe = (texto) => `https://wa.me/${WHATSAPP_BRUNO}?text=${encodeURIComponent(texto)}`;
+  const enlaceDe = (texto) => enlaceDeWhatsApp(numero, texto);
   const entra = (texto) => enlaceDe(texto).length <= LARGO_MAXIMO_ENLACE;
 
   const lineas = []; // { id, texto }
@@ -99,9 +104,10 @@ function mensajeParaBruno({ mejoras, version, ahora = new Date() }) {
 }
 
 /** Mensaje corto para acompañar el archivo de exportación (el archivo se adjunta a mano). */
-function mensajeDeExportacion({ conDatos, version }) {
+function mensajeDeExportacion({ conDatos, version, numero }) {
+  if (!numero) return '';
   const texto = `Hola Bruno, te mando la exportación de la aplicación${version ? ` (versión ${version})` : ''}, ${conDatos ? 'CON datos de pacientes e historial' : 'sin datos de pacientes'}. Va adjunta en este chat.`;
-  return `https://wa.me/${WHATSAPP_BRUNO}?text=${encodeURIComponent(texto)}`;
+  return enlaceDeWhatsApp(numero, texto);
 }
 
 /** Texto plano de todas las notas, para el archivo de exportación. */

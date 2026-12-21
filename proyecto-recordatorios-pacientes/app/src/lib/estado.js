@@ -59,6 +59,7 @@ function construirEstado({
       horaAviso: datos.ajustes.horaAviso,
       avisoDiario: datos.ajustes.avisoDiario,
       pais: datos.ajustes.pais,
+      whatsappBruno: datos.ajustes.whatsappBruno ?? '',
       abrirAlIniciar: datos.ajustes.abrirAlIniciar,
       calendarioConectado: !demo,
     },

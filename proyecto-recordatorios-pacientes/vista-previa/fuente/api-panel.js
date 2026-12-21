@@ -17,7 +17,7 @@
   const mejoras = window.registro.mejoras;
 
   const datos = {
-    ajustes: { mensaje: PLANTILLA_POR_DEFECTO, horaAviso: '08:00', avisoDiario: true, pais: 'CL', abrirAlIniciar: true },
+    ajustes: { mensaje: PLANTILLA_POR_DEFECTO, horaAviso: '08:00', avisoDiario: true, pais: 'CL', whatsappBruno: '', abrirAlIniciar: true },
     pacientes: [],
     enviados: {},
     ignorados: [],
@@ -167,10 +167,23 @@
       mejoras.borrarPendiente(datos.mejoras, String(id));
       return cambio();
     },
+    // El número de Bruno no viene en el código: se escribe una vez (aquí solo dura mientras la página está abierta).
+    guardarNumeroBruno: async (texto, pais) => {
+      if (!String(texto ?? '').trim()) {
+        datos.ajustes.whatsappBruno = '';
+        return { ok: true, estado: cambio() };
+      }
+      const r = normalizarTelefono(texto, pais ?? datos.ajustes.pais);
+      if (!r.ok) return r;
+      datos.ajustes.whatsappBruno = r.digitos;
+      return { ok: true, estado: cambio() };
+    },
     enviarMejorasPorWhatsApp: async () => {
-      const m = mejoras.mensajeParaBruno({ mejoras: datos.mejoras, version: '0.2.0' });
+      const numero = datos.ajustes.whatsappBruno;
+      if (!numero) return { ok: false, faltaNumero: true, error: 'Falta el WhatsApp de Bruno: escríbelo una vez y queda guardado en este computador.' };
+      const m = mejoras.mensajeParaBruno({ mejoras: datos.mejoras, version: '0.2.0', numero });
       if (!m.ids.length) return { ok: false, error: 'No hay notas pendientes para enviar.' };
-      aviso({ t: 'whatsapp', enlace: m.enlace, texto: m.texto, nombre: 'Bruno', telefono: '+56 9 0000 0000' });
+      aviso({ t: 'whatsapp', enlace: m.enlace, texto: m.texto, nombre: 'Bruno', telefono: `+${numero}` });
       return { ok: true, ids: m.ids, quedan: m.quedan, cortadas: m.cortadas.length };
     },
     marcarMejorasEnviadas: async (ids) => {
@@ -205,9 +218,11 @@
       return true;
     },
     exportacionPorWhatsApp: async (conDatos) => {
-      const enlace = mejoras.mensajeDeExportacion({ conDatos: Boolean(conDatos ?? ultimaExportacionConDatos), version: '0.2.0' });
-      aviso({ t: 'whatsapp', enlace, texto: decodeURIComponent(enlace.split('?text=')[1]), nombre: 'Bruno', telefono: '+56 9 0000 0000' });
-      return true;
+      const numero = datos.ajustes.whatsappBruno;
+      if (!numero) return { ok: false, faltaNumero: true, error: 'Falta el WhatsApp de Bruno: escríbelo una vez y queda guardado en este computador.' };
+      const enlace = mejoras.mensajeDeExportacion({ conDatos: Boolean(conDatos ?? ultimaExportacionConDatos), version: '0.2.0', numero });
+      aviso({ t: 'whatsapp', enlace, texto: decodeURIComponent(enlace.split('?text=')[1]), nombre: 'Bruno', telefono: `+${numero}` });
+      return { ok: true };
     },
 
     cerrarPanel: () => aviso({ t: 'cerrar' }),

@@ -409,6 +409,12 @@
           h('button', { class: 'secundario', type: 'button', onclick: () => ir('mejoras', { volverA: 'ajustes' }) }, 'Comentarios y mejoras'),
           h('button', { class: 'secundario', type: 'button', onclick: () => ir('historial', { volverA: 'ajustes' }) }, 'Historial y copias'),
           h('button', { class: 'secundario', type: 'button', onclick: () => ir('exportar', { volverA: 'ajustes' }) }, 'Exportar aplicación para Bruno')),
+        h('p', { class: 'pista' }, estado.ajustes.whatsappBruno
+          ? `WhatsApp de Bruno: +${estado.ajustes.whatsappBruno}`
+          : 'Todavía no está el WhatsApp de Bruno (se escribe una vez, al enviarle algo).'),
+        h('div', { class: 'acciones-formulario' },
+          h('button', { class: 'texto', type: 'button', onclick: () => ir('numero-bruno', { volverA: 'ajustes' }) },
+            estado.ajustes.whatsappBruno ? 'Cambiar el WhatsApp de Bruno' : 'Escribir el WhatsApp de Bruno')),
         estado.version ? h('p', { class: 'pista' }, `Versión ${estado.version}`) : null),
       h('hr'),
       h('button', { class: 'secundario peligro', type: 'button', onclick: () => api.salir() }, 'Cerrar la burbuja'),
@@ -454,6 +460,73 @@
       await alConfirmar();
     });
     return boton;
+  }
+
+  // El WhatsApp de Bruno no viene en el código: se escribe una vez aquí y queda guardado solo en este computador.
+  function formularioNumeroBruno({ alGuardar, etiqueta = 'Guardar número' }) {
+    const pais = selectorDePais({ id: 'b-pais', conOtro: true });
+    pais.value = estado.ajustes.pais;
+    const prefijo = h('span', { class: 'prefijo', 'aria-hidden': 'true' });
+    const telefono = h('input', { id: 'b-telefono', type: 'text', autocomplete: 'off', inputMode: 'tel' });
+    const fila = h('div', { class: 'telefono-fila' }, prefijo, telefono);
+    const error = h('p', { class: 'error-campo', role: 'alert' });
+    const guardar = h('button', { class: 'primario', type: 'submit' }, etiqueta);
+
+    function mostrarPrefijo() {
+      const elegido = estado.paises.find((x) => x.codigo === pais.value);
+      prefijo.hidden = !elegido;
+      prefijo.textContent = elegido ? `+${elegido.prefijo}` : '';
+      prefijo.classList.toggle('prefijo--omitido', /^\s*(\+|00)/.test(telefono.value));
+      telefono.placeholder = elegido ? 'Número, sin el código del país' : '+56 9 1234 5678';
+      fila.classList.toggle('telefono-fila--sola', !elegido);
+    }
+    telefono.addEventListener('input', mostrarPrefijo);
+    pais.addEventListener('change', mostrarPrefijo);
+    mostrarPrefijo();
+
+    const formulario = h(
+      'form', { class: 'formulario formulario--compacto', novalidate: true },
+      h('div', { class: 'campo' }, h('label', { htmlFor: 'b-pais' }, 'País del WhatsApp de Bruno'), pais),
+      h('div', { class: 'campo' }, h('label', { htmlFor: 'b-telefono' }, 'Número de WhatsApp de Bruno'), fila),
+      error,
+      h('div', { class: 'acciones-formulario' }, guardar),
+    );
+    formulario.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      error.textContent = '';
+      guardar.disabled = true;
+      const r = await api.guardarNumeroBruno(telefono.value, pais.value);
+      if (!r.ok) {
+        error.textContent = r.error;
+        guardar.disabled = false;
+        return;
+      }
+      estado = r.estado;
+      alGuardar();
+    });
+    return formulario;
+  }
+
+  function vistaNumeroBruno() {
+    const volverA = vista.volverA ?? 'ajustes';
+    const actual = estado.ajustes.whatsappBruno;
+    const quitar = h('button', { class: 'secundario peligro', type: 'button' }, 'Quitar el número');
+    quitar.addEventListener('click', async () => {
+      quitar.disabled = true;
+      const r = await api.guardarNumeroBruno('', '');
+      estado = r.estado;
+      ir(volverA);
+    });
+    return ventana(
+      'WhatsApp de Bruno',
+      cabeceraSecundaria('WhatsApp de Bruno', volverA),
+      h('div', { class: 'cuerpo' },
+        h('p', { class: 'pista pista--arriba' },
+          'Es el número al que se abre WhatsApp cuando le envías tus comentarios o la exportación. Se escribe una sola vez y queda guardado solo en este computador.'),
+        actual ? h('p', { class: 'aviso' }, `Ahora está guardado: +${actual}`) : null,
+        formularioNumeroBruno({ etiqueta: actual ? 'Cambiar el número' : 'Guardar número', alGuardar: () => ir(volverA) }),
+        actual ? h('div', { class: 'acciones-formulario acciones-formulario--arriba' }, quitar) : null),
+    );
   }
 
   function vistaMejoras() {
@@ -532,15 +605,22 @@
         if (!r.ok) {
           errorEnvio.textContent = r.error;
           enviar.disabled = false;
+          if (r.faltaNumero) ir('mejoras', { volverA, confirmar: vista.confirmar });
           return;
         }
         ir('mejoras', { volverA, confirmar: { ids: r.ids, quedan: r.quedan, cortadas: r.cortadas } });
       });
+      // Sin el número de Bruno todavía no se puede enviar: primero se le pide (una sola vez).
+      const envio = estado.ajustes.whatsappBruno
+        ? h('div', { class: 'acciones-formulario acciones-formulario--arriba' }, enviar, errorEnvio)
+        : h('div', { class: 'aviso' },
+          h('p', { class: 'aviso__texto' }, 'Antes de enviar, escribe el WhatsApp de Bruno. Se pide una sola vez y queda guardado solo en este computador.'),
+          formularioNumeroBruno({ etiqueta: 'Guardar número', alGuardar: () => ir('mejoras', { volverA, confirmar: vista.confirmar }) }));
       cuerpo.append(
         h('section', { class: 'grupo' },
           h('h2', { class: 'grupo__titulo' }, `Pendientes de enviar (${pendientes.length})`),
           pendientes.map(filaNota),
-          h('div', { class: 'acciones-formulario acciones-formulario--arriba' }, enviar), errorEnvio));
+          envio));
     } else if (!enviadas.length) {
       cuerpo.append(h('p', { class: 'vacio' }, 'Todavía no hay comentarios.'));
     } else {
@@ -630,6 +710,18 @@
     const resultado = h('div', { class: 'resultado', 'aria-live': 'polite' });
     const guardar = h('button', { class: 'primario', type: 'button' }, 'Guardar archivo');
 
+    // Si todavía no está el número de Bruno, se pide aquí mismo; al guardarlo aparece el botón de WhatsApp.
+    function zonaNumero(usadoConDatos) {
+      const zona = h('div', { class: 'aviso' },
+        h('p', { class: 'aviso__texto' }, 'Para abrir WhatsApp con Bruno, escribe su número. Se pide una sola vez y queda guardado solo en este computador.'));
+      zona.append(formularioNumeroBruno({
+        etiqueta: 'Guardar número',
+        alGuardar: () => zona.replaceChildren(
+          h('button', { class: 'primario', type: 'button', onclick: () => api.exportacionPorWhatsApp(usadoConDatos) }, 'Abrir WhatsApp con Bruno')),
+      }));
+      return zona;
+    }
+
     guardar.addEventListener('click', async () => {
       guardar.disabled = true;
       resultado.replaceChildren();
@@ -648,7 +740,10 @@
           'Para enviárselo: abre WhatsApp con Bruno, aprieta el clip, elige «Documento» y selecciona ese archivo.'),
         h('div', { class: 'acciones-formulario' },
           h('button', { class: 'secundario', type: 'button', onclick: () => api.mostrarExportacion() }, 'Mostrar el archivo'),
-          h('button', { class: 'primario', type: 'button', onclick: () => api.exportacionPorWhatsApp(usadoConDatos) }, 'Abrir WhatsApp con Bruno')),
+          estado.ajustes.whatsappBruno
+            ? h('button', { class: 'primario', type: 'button', onclick: () => api.exportacionPorWhatsApp(usadoConDatos) }, 'Abrir WhatsApp con Bruno')
+            : null),
+        estado.ajustes.whatsappBruno ? null : zonaNumero(usadoConDatos),
         pendientes
           ? h('div', { class: 'acciones-formulario acciones-formulario--arriba' },
             h('p', { class: 'pista' }, 'El archivo lleva todos tus comentarios. Cuando se lo hayas enviado, puedes dejarlos marcados:'),
@@ -690,7 +785,7 @@
     if (!estado) return;
     const nodo = {
       pacientes: vistaPacientes, formulario: vistaFormulario, ajustes: vistaAjustes,
-      mejoras: vistaMejoras, historial: vistaHistorial, exportar: vistaExportar,
+      mejoras: vistaMejoras, historial: vistaHistorial, exportar: vistaExportar, 'numero-bruno': vistaNumeroBruno,
     }[vista.nombre]?.() ?? vistaPrincipal();
 
     const cuerpoAnterior = raiz.querySelector('.cuerpo');

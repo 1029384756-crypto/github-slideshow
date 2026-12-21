@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('api', {
   guardarAjustes: (ajustes) => ipcRenderer.invoke('ajustes:guardar', ajustes),
   // Para Bruno: notas de mejoras, historial con copias diarias y exportación.
   agregarMejora: (texto) => ipcRenderer.invoke('mejoras:agregar', texto),
+  guardarNumeroBruno: (texto, pais) => ipcRenderer.invoke('bruno:guardar-numero', texto, pais),
   borrarMejora: (id) => ipcRenderer.invoke('mejoras:borrar', id),
   enviarMejorasPorWhatsApp: () => ipcRenderer.invoke('mejoras:whatsapp'),
   marcarMejorasEnviadas: (ids) => ipcRenderer.invoke('mejoras:marcar-enviadas', ids),
