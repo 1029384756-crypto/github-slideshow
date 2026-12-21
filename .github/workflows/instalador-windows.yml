@@ -1,10 +1,12 @@
 # Arma el instalador de Windows de «Burbuja de recordatorios» en un computador Windows de GitHub.
 #
-# Cómo usarlo (desde github.com, en este repositorio):
-#   1. Pestaña «Actions» → «Instalador de Windows» → «Run workflow».
-#   2. Cuando termine (unos 5 a 10 minutos), entrar a esa ejecución y bajar el archivo
-#      «Instalador-Burbuja-de-recordatorios» (viene dentro de un .zip) desde «Artifacts».
-# También se arma solo cada vez que cambia el código de la aplicación en la rama de desarrollo.
+# Se arma solo cada vez que cambia el código de la aplicación en la rama de desarrollo
+# (también se puede lanzar a mano con «Run workflow», cuando este archivo esté en la rama principal).
+# Tarda unos 5 a 10 minutos. Al terminar, el instalador queda en dos lugares:
+#   1. «Releases» → «Última versión de prueba»: se baja con un clic, SIN cuenta de GitHub.
+#      Enlace directo fijo:
+#      https://github.com/1029384756-crypto/github-slideshow/releases/download/ultima-version/Instalar-Burbuja-de-recordatorios.exe
+#   2. En la ejecución, sección «Artifacts» (necesita cuenta de GitHub; dura 30 días).
 #
 # El instalador no lleva datos de nadie: solo el programa.
 name: Instalador de Windows
@@ -24,6 +26,8 @@ jobs:
   instalador:
     runs-on: windows-latest
     timeout-minutes: 30
+    permissions:
+      contents: write # solo para publicar el instalador en «Releases»
     defaults:
       run:
         working-directory: proyecto-recordatorios-pacientes/app
@@ -51,6 +55,22 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Instalador-Burbuja-de-recordatorios
-          path: proyecto-recordatorios-pacientes/app/dist/Instalar-Burbuja-de-recordatorios-*.exe
+          path: proyecto-recordatorios-pacientes/app/dist/Instalar-Burbuja-de-recordatorios.exe
           if-no-files-found: error
           retention-days: 30
+
+      # Deja el instalador en una página de descarga abierta, con un enlace que no cambia.
+      # Cada ejecución reemplaza la versión anterior.
+      - name: Publicar para descargar sin cuenta de GitHub
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          corto="${GITHUB_SHA:0:7}"
+          gh release delete ultima-version --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+          gh release create ultima-version dist/Instalar-Burbuja-de-recordatorios.exe \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Última versión de prueba" \
+            --notes "Burbuja de recordatorios, versión $version (código $corto). Programa sin datos de nadie. Windows puede mostrar «Windows protegió su PC»: es normal en programas sin firma; apretar «Más información» y luego «Ejecutar de todas formas»."

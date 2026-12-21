@@ -236,3 +236,14 @@ hr { margin: 18px 0 12px; border: 0; border-top: 1px solid var(--linea); }
 }
 .prefijo[hidden] { display: none; }
 .prefijo--omitido { color: var(--suave); text-decoration: line-through; }
+
+/* ── Para Bruno: comentarios, historial y exportación ── */
+.aviso__texto { margin: 0 0 6px; }
+.aviso .acciones-formulario { margin-top: 8px; }
+.acciones-formulario--arriba { margin-top: 10px; }
+.pista--arriba { margin-top: 12px; }
+.pista + .pista { margin-top: 6px; }
+.fila--nota { align-items: flex-start; }
+.nota__texto { margin-top: 2px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.resultado { margin-top: 4px; }
+.casilla strong { font: 600 14px/1.4 var(--titulos); }

@@ -4,12 +4,15 @@ const { etiquetaDia, sumarDias } = require('./fechas');
 const { construirDias, contarPendientes } = require('./recordatorios');
 const { PACIENTES_DEMO, sesionesDemo } = require('./demo');
 const { PAISES, paisDeNumero } = require('./paises');
+const { pendientes } = require('./mejoras');
 
 // Todo lo que las ventanas necesitan para dibujarse, calculado a partir de los
 // datos guardados y del calendario. Lo usan la aplicación y la vista previa.
 //
 // `demo`: todavía no hay calendario conectado, se usan datos de ejemplo.
-function construirEstado({ ahora, demo, datos, enviadosDemo, calendario, empaquetada = false, diasAdelante = 7 }) {
+function construirEstado({
+  ahora, demo, datos, enviadosDemo, calendario, empaquetada = false, version = '', diasAdelante = 7,
+}) {
   const pacientes = demo ? PACIENTES_DEMO : datos.pacientes;
   const sesiones = demo ? sesionesDemo(ahora) : calendario.sesiones;
   const dias = construirDias(sesiones, {
@@ -23,6 +26,7 @@ function construirEstado({ ahora, demo, datos, enviadosDemo, calendario, empaque
   return {
     demo,
     empaquetada,
+    version,
     hoyEtiqueta: etiquetaDia(ahora, ahora),
     mananaEtiqueta: etiquetaDia(sumarDias(ahora, 1), ahora),
     dias,
@@ -41,6 +45,13 @@ function construirEstado({ ahora, demo, datos, enviadosDemo, calendario, empaque
         nacional: pais ? p.telefono.slice(pais.prefijo.length) : '',
       };
     }),
+    // Las notas para Bruno funcionan igual con calendario conectado o en modo demostración.
+    mejoras: {
+      notas: [...(datos.mejoras ?? [])]
+        .sort((a, b) => (a.creadoEn < b.creadoEn ? 1 : -1))
+        .map((n) => ({ id: n.id, creadoEn: n.creadoEn, texto: n.texto, enviadoEn: n.enviadoEn ?? null })),
+      pendientes: pendientes(datos.mejoras ?? []).length,
+    },
     error: demo ? null : calendario.error,
     actualizadoEn: demo ? null : calendario.actualizadoEn,
     ajustes: {

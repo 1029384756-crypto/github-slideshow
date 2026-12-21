@@ -17,7 +17,7 @@ Una versión de la burbuja que corre en cualquier navegador, sin instalar nada, 
 node vista-previa/generar.js    # crea vista-previa/dist/
 ```
 
-`generar.js` copia la burbuja y el panel de la aplicación, y copia los módulos de `app/src/lib/` envueltos para que corran en el navegador, sin cambiar ni una línea. Lo propio de la vista previa está en `fuente/`:
+`generar.js` copia la burbuja y el panel de la aplicación, y copia los módulos de `app/src/lib/` envueltos para que corran en el navegador, sin cambiar ni una línea. Lo propio de la vista previa está en `fuente/` (el historial, los comentarios y la exportación «Para Bruno» también se simulan ahí, en memoria; no se crea ningún archivo ni se abre WhatsApp):
 
 - `index.html`, `previa.css`, `previa.js`: el «escritorio» donde flotan la burbuja y el panel. La página de la burbuja (`marco-burbuja.html`) la crea `generar.js` a partir de la real, `app/src/renderer/burbuja.html`, para que el logo no pueda quedar distinto.
 - `api-burbuja.js`, `api-panel.js`: reemplazan lo que en la aplicación real hace `src/main.js`.

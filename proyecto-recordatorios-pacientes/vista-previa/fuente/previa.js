@@ -162,6 +162,9 @@
           'El mensaje queda escrito, pero lo envías tú apretando enviar en WhatsApp. La aplicación nunca envía nada sola.',
         );
         break;
+      case 'info':
+        mostrarAviso(m.titulo, [{ texto: m.texto }]);
+        break;
       default:
     }
   }

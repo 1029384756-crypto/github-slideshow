@@ -20,6 +20,7 @@ function datosIniciales() {
     enviados: {}, // { [idSesion]: fechaISO }
     ignorados: [], // títulos normalizados que no son pacientes
     ultimoAviso: '', // AAAA-MM-DD del último aviso del día
+    mejoras: [], // notas para Bruno: { id, creadoEn, texto, enviadoEn }
   };
 }
 
@@ -44,6 +45,7 @@ class Almacen {
         }
         delete datos.ajustes.codigoPais;
       }
+      if (!Array.isArray(datos.mejoras)) datos.mejoras = [];
       return datos;
     } catch {
       // Archivo dañado: se aparta para no perderlo y se empieza de cero.

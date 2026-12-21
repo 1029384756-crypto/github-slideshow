@@ -1,18 +1,24 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const fs = require('node:fs');
 const path = require('node:path');
-const { app, BrowserWindow, Menu, ipcMain, net, powerMonitor, safeStorage, screen, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, net, powerMonitor, safeStorage, screen, shell } = require('electron');
+const zip = require('./lib/zip');
 
 const { Almacen } = require('./lib/almacen');
+const { armarExportacion, leerCodigoFuente, nombreDelArchivo } = require('./lib/exportar');
 const { buscarPais } = require('./lib/paises');
 const { leerSesiones } = require('./lib/calendario');
 const { PACIENTES_DEMO } = require('./lib/demo');
 const { construirEstado: calcularEstado } = require('./lib/estado');
 const { claveDia, hora, inicioDelDia, sumarDias } = require('./lib/fechas');
 const { distanciaAlCirculo, rectangulosDeCirculo } = require('./lib/forma');
+const { Historial, aplicarCopia } = require('./lib/historial');
+const mejoras = require('./lib/mejoras');
 const { validarPaciente } = require('./lib/pacientes');
 const { PLANTILLA_POR_DEFECTO, armarMensaje, normalizarTexto } = require('./lib/recordatorios');
+const { Registro } = require('./lib/registro');
 const { cifrar, descifrar } = require('./lib/secreto');
 const { construirEnlaceWhatsApp, normalizarTelefono } = require('./lib/telefono');
 
@@ -33,7 +39,22 @@ if (process.env.BURBUJA_DATOS) app.setPath('userData', process.env.BURBUJA_DATOS
 
 class ErrorUsuario extends Error {}
 
+// Cuaderno de la aplicación (ver lib/registro.js). Todavía no existe al arrancar: se crea en iniciar().
+const anotar = (tipo, texto) => registro?.escribir(tipo, texto);
+
+process.on('uncaughtException', (error) => {
+  anotar('error', `Error no controlado: ${error?.message ?? error}`);
+  console.error(error);
+});
+process.on('unhandledRejection', (motivo) => {
+  anotar('error', `Promesa rechazada: ${motivo?.message ?? motivo}`);
+  console.error(motivo);
+});
+
 let almacen = null;
+let historial = null;
+let registro = null;
+let ultimaExportacion = null; // ruta del último archivo exportado (solo el programa la conoce)
 let burbuja = null;
 let panel = null;
 let arrastre = null; // posición de la burbuja cuando empezó a arrastrarse
@@ -41,6 +62,7 @@ let calendario = { sesiones: [], error: null, actualizadoEn: null };
 let cerca = false;
 let sobreDesde = null;
 let reintentos = 0;
+let ultimoErrorCalendario = '';
 let temporizadorReintento = null;
 const enviadosDemo = {};
 
@@ -65,6 +87,7 @@ function construirEstado() {
     enviadosDemo,
     calendario,
     empaquetada: app.isPackaged,
+    version: app.getVersion(),
     diasAdelante: DIAS_ADELANTE,
   });
 }
@@ -129,14 +152,23 @@ async function refrescarCalendario() {
     calendario = await cargarCalendario(url);
     reintentos = 0;
     clearTimeout(temporizadorReintento);
+    if (ultimoErrorCalendario) anotar('info', 'El calendario volvió a leerse bien.');
+    ultimoErrorCalendario = '';
   } catch (error) {
     programarReintento();
+    // Se anota solo cuando cambia el problema, para no llenar el cuaderno de reintentos iguales.
+    const detalle = error instanceof ErrorUsuario ? error.message : 'No pude actualizar el calendario.';
+    if (detalle !== ultimoErrorCalendario) anotar('aviso', `Calendario: ${detalle}`);
+    ultimoErrorCalendario = detalle;
     // Se conservan las sesiones anteriores: mejor datos de hace un rato que ninguno.
     calendario = {
       ...calendario,
       error: error instanceof ErrorUsuario ? error.message : 'No pude actualizar el calendario.',
     };
-    if (!(error instanceof ErrorUsuario)) console.error(error);
+    if (!(error instanceof ErrorUsuario)) {
+      anotar('error', `Error inesperado leyendo el calendario: ${error?.message ?? error}`);
+      console.error(error);
+    }
   }
   avisarCambio();
 }
@@ -195,6 +227,17 @@ function aplicarFormaCircular(ventana) {
   }
 }
 
+// Todo lo que falle dentro de una ventana queda anotado en el cuaderno.
+function vigilarVentana(ventana, nombre) {
+  ventana.webContents.on('console-message', (evento) => {
+    if (evento.level === 'error') {
+      anotar('error', `${nombre}: ${evento.message} (${path.basename(evento.sourceId ?? '')}:${evento.lineNumber})`);
+    }
+  });
+  ventana.webContents.on('render-process-gone', (_e, detalle) => anotar('error', `${nombre}: se cerró de golpe (${detalle.reason})`));
+  ventana.webContents.on('did-fail-load', (_e, _codigo, descripcion) => anotar('error', `${nombre}: no pudo cargar (${descripcion})`));
+}
+
 function crearBurbuja() {
   const { x, y } = posicionInicial();
   burbuja = new BrowserWindow({
@@ -208,6 +251,7 @@ function crearBurbuja() {
   burbuja.setAlwaysOnTop(true, 'floating');
   burbuja.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   aplicarFormaCircular(burbuja);
+  vigilarVentana(burbuja, 'Burbuja');
   burbuja.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   burbuja.webContents.on('will-navigate', (evento) => evento.preventDefault());
   burbuja.loadFile(path.join(__dirname, 'renderer', 'burbuja.html'));
@@ -224,6 +268,7 @@ function crearPanel() {
   });
   panel.setAlwaysOnTop(true, 'floating');
   panel.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  vigilarVentana(panel, 'Panel');
   panel.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   panel.webContents.on('will-navigate', (evento) => evento.preventDefault());
   panel.loadFile(path.join(__dirname, 'renderer', 'panel.html'));
@@ -302,6 +347,19 @@ function vigilarMouse() {
       burbuja.webContents.send('burbuja:cerca', cerca);
     }
   }, 100);
+}
+
+// ───────────────────────── Historial: una copia por día ─────────────────────────
+
+function copiaDelDia() {
+  try {
+    const id = historial.guardarDiaria(almacen.datos, new Date(), app.getVersion());
+    if (id) {
+      anotar('copia', `Copia del día ${id} guardada (${almacen.datos.pacientes.length} pacientes, ${almacen.datos.mejoras.length} notas)`);
+    }
+  } catch (error) {
+    anotar('error', `No pude guardar la copia del día: ${error?.message ?? error}`);
+  }
 }
 
 // ───────────────────────── Aviso del día ─────────────────────────
@@ -442,6 +500,118 @@ function registrarMensajes() {
     return { ok: true, estado: avisarCambio() };
   });
 
+  // ── Para Bruno: notas de mejoras ──
+
+  ipcMain.handle('mejoras:agregar', (_e, texto) => {
+    const r = mejoras.agregarNota(almacen.datos.mejoras, texto);
+    if (!r.ok) return r;
+    almacen.guardar();
+    anotar('info', `Nota nueva para Bruno (${almacen.datos.mejoras.length} en total)`);
+    return { ok: true, estado: avisarCambio() };
+  });
+
+  ipcMain.handle('mejoras:borrar', (_e, id) => {
+    if (mejoras.borrarPendiente(almacen.datos.mejoras, String(id))) almacen.guardar();
+    return avisarCambio();
+  });
+
+  // Abre WhatsApp con las notas pendientes. NO las marca como enviadas: la aplicación no puede
+  // saber si realmente se apretó «enviar», así que se lo pregunta a Adriano (mejoras:marcar-enviadas).
+  ipcMain.handle('mejoras:whatsapp', () => {
+    const m = mejoras.mensajeParaBruno({ mejoras: almacen.datos.mejoras, version: app.getVersion() });
+    if (!m.ids.length) return { ok: false, error: 'No hay notas pendientes para enviar.' };
+    abrirEnlace(m.enlace);
+    anotar('info', `Se abrió WhatsApp con ${m.ids.length} nota(s) para Bruno`);
+    return { ok: true, ids: m.ids, quedan: m.quedan, cortadas: m.cortadas.length };
+  });
+
+  ipcMain.handle('mejoras:marcar-enviadas', (_e, ids) => {
+    if (!Array.isArray(ids)) return construirEstado();
+    const cuantas = mejoras.marcarEnviadas(almacen.datos.mejoras, ids.map(String));
+    if (cuantas) {
+      almacen.guardar();
+      anotar('info', `${cuantas} nota(s) marcadas como enviadas a Bruno`);
+    }
+    return avisarCambio();
+  });
+
+  // ── Historial: copias diarias y volver atrás ──
+
+  ipcMain.handle('historial:listar', () => historial.listar());
+
+  ipcMain.handle('historial:copiar-ahora', () => {
+    historial.guardarExtra('manual', almacen.datos, new Date(), app.getVersion());
+    anotar('copia', 'Copia manual guardada');
+    return historial.listar();
+  });
+
+  ipcMain.handle('historial:restaurar', (_e, id) => {
+    try {
+      const copia = historial.leer(String(id));
+      // Antes de volver atrás se guarda cómo está todo ahora, por si fue un error.
+      historial.guardarExtra('antes-de-volver', almacen.datos, new Date(), app.getVersion());
+      aplicarCopia(almacen.datos, copia);
+      almacen.guardar();
+      anotar('aviso', `Se volvió atrás a la copia ${id}`);
+      return { ok: true, estado: avisarCambio(), copias: historial.listar() };
+    } catch (error) {
+      anotar('error', `No pude volver a la copia ${id}: ${error?.message ?? error}`);
+      return { ok: false, error: 'No pude volver a esa copia. Tus datos de ahora no se tocaron.' };
+    }
+  });
+
+  // ── Exportar la aplicación para Bruno ──
+
+  ipcMain.handle('exportar:guardar', async (_e, conDatos) => {
+    try {
+      const ahora = new Date();
+      const nombre = nombreDelArchivo(ahora, Boolean(conDatos));
+      let destino;
+      if (process.env.BURBUJA_EXPORTAR_A) {
+        destino = path.join(process.env.BURBUJA_EXPORTAR_A, nombre); // las pruebas automáticas no abren ventanas
+      } else {
+        const r = await dialog.showSaveDialog(panel, {
+          title: 'Guardar la exportación para Bruno',
+          defaultPath: path.join(app.getPath('desktop'), nombre),
+          filters: [{ name: 'Archivo ZIP', extensions: ['zip'] }],
+        });
+        if (r.canceled || !r.filePath) return { ok: false, cancelado: true };
+        destino = r.filePath;
+      }
+      const archivos = armarExportacion({
+        conDatos: Boolean(conDatos),
+        ahora,
+        version: app.getVersion(),
+        plataforma: `${process.platform} ${process.arch}, Electron ${process.versions.electron}`,
+        datos: almacen.datos,
+        calendarioConectado: !modoDemo(),
+        registroTexto: registro.leer(),
+        fuente: leerCodigoFuente(app.getAppPath()),
+        copias: conDatos ? historial.contenidos() : [],
+      });
+      fs.writeFileSync(destino, zip.crearZip(archivos, ahora));
+      ultimaExportacion = destino;
+      anotar('info', `Exportación guardada ${conDatos ? 'CON' : 'sin'} datos de pacientes`);
+      return { ok: true, nombre: path.basename(destino), carpeta: path.dirname(destino) };
+    } catch (error) {
+      anotar('error', `No pude exportar: ${error?.message ?? error}`);
+      return { ok: false, error: 'No pude guardar el archivo. Prueba con otra carpeta, por ejemplo el Escritorio.' };
+    }
+  });
+
+  ipcMain.handle('exportar:mostrar', () => {
+    if (!ultimaExportacion) return false;
+    if (process.env.BURBUJA_PRUEBA) global.ultimaMostrada = ultimaExportacion;
+    else shell.showItemInFolder(ultimaExportacion);
+    return true;
+  });
+
+  ipcMain.handle('exportar:whatsapp', (_e, conDatos) => {
+    abrirEnlace(mejoras.mensajeDeExportacion({ conDatos: Boolean(conDatos), version: app.getVersion() }));
+    anotar('info', 'Se abrió WhatsApp para avisarle a Bruno de la exportación');
+    return true;
+  });
+
   ipcMain.on('panel:cerrar', cerrarPanel);
   ipcMain.on('app:salir', () => app.quit());
 
@@ -487,6 +657,10 @@ function registrarMensajes() {
 
 function iniciar() {
   almacen = new Almacen(app.getPath('userData'));
+  historial = new Historial(app.getPath('userData'));
+  registro = new Registro(app.getPath('userData'));
+  anotar('info', `La aplicación se abrió (versión ${app.getVersion()}, ${process.platform} ${process.arch})`);
+  copiaDelDia();
   if (process.platform === 'darwin') app.dock?.hide();
 
   registrarMensajes();
@@ -495,13 +669,17 @@ function iniciar() {
   aplicarInicioAutomatico();
 
   if (process.env.BURBUJA_PRUEBA) {
-    global.burbujaPrueba = { construirEstado, abrirPanel, cerrarPanel, revisarAvisoDelDia, refrescarCalendario };
+    global.burbujaPrueba = { construirEstado, abrirPanel, cerrarPanel, revisarAvisoDelDia, refrescarCalendario, copiaDelDia };
   }
 
   refrescarCalendario().finally(revisarAvisoDelDia);
   setInterval(refrescarCalendario, REFRESCO_MS);
   setInterval(revisarAvisoDelDia, 60 * 1000);
-  powerMonitor.on('resume', () => refrescarCalendario().finally(revisarAvisoDelDia));
+  setInterval(copiaDelDia, 60 * 60 * 1000); // si la burbuja queda abierta varios días, igual hay una copia por día
+  powerMonitor.on('resume', () => {
+    copiaDelDia();
+    refrescarCalendario().finally(revisarAvisoDelDia);
+  });
 
   app.on('second-instance', () => abrirPanel());
   app.on('window-all-closed', () => {}); // la burbuja sigue viva aunque se cierre el panel

@@ -33,6 +33,12 @@
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   };
 
+  const dosDigitos = (n) => String(n).padStart(2, '0');
+  const fechaCorta = (iso) => {
+    const d = new Date(iso);
+    return `${dosDigitos(d.getDate())}/${dosDigitos(d.getMonth() + 1)}/${d.getFullYear()}`;
+  };
+
   function ir(nombre, extra = {}) {
     vista = { nombre, ...extra };
     pintar();
@@ -150,6 +156,7 @@
           h('h1', {}, 'Recordatorios'),
           h('p', { class: 'cabecera__sub' }, estado.hoyEtiqueta)),
         h('div', { class: 'cabecera__acciones' },
+          h('button', { class: 'texto', type: 'button', onclick: () => ir('mejoras', { volverA: 'principal' }) }, 'Comentarios'),
           h('button', { class: 'texto', type: 'button', onclick: () => ir('ajustes') }, 'Ajustes'),
           botonCerrar())),
       cuerpo,
@@ -396,6 +403,14 @@
         guardar,
         h('button', { class: 'secundario', type: 'button', onclick: () => ir('principal') }, 'Cancelar')),
       h('hr'),
+      h('div', { class: 'campo' },
+        h('span', { class: 'campo__titulo' }, 'Para Bruno'),
+        h('div', { class: 'acciones-formulario' },
+          h('button', { class: 'secundario', type: 'button', onclick: () => ir('mejoras', { volverA: 'ajustes' }) }, 'Comentarios y mejoras'),
+          h('button', { class: 'secundario', type: 'button', onclick: () => ir('historial', { volverA: 'ajustes' }) }, 'Historial y copias'),
+          h('button', { class: 'secundario', type: 'button', onclick: () => ir('exportar', { volverA: 'ajustes' }) }, 'Exportar aplicación para Bruno')),
+        estado.version ? h('p', { class: 'pista' }, `Versión ${estado.version}`) : null),
+      h('hr'),
       h('button', { class: 'secundario peligro', type: 'button', onclick: () => api.salir() }, 'Cerrar la burbuja'),
       h('p', { class: 'pista' }, 'Para volver a abrirla, usa el acceso directo «Burbuja de recordatorios» del escritorio.'),
     );
@@ -423,12 +438,259 @@
     return ventana('Ajustes', cabeceraSecundaria('Ajustes'), h('div', { class: 'cuerpo' }, formulario));
   }
 
+  // ───────────── Para Bruno: comentarios, historial y exportación ─────────────
+
+  // Un botón que pide una segunda pulsación para confirmar (para lo que no se puede deshacer fácil).
+  function botonConfirmar({ etiqueta, etiquetaSeguro, clase, alConfirmar }) {
+    const boton = h('button', { class: clase, type: 'button' }, etiqueta);
+    let confirmando = false;
+    boton.addEventListener('click', async () => {
+      if (!confirmando) {
+        confirmando = true;
+        boton.textContent = etiquetaSeguro;
+        return;
+      }
+      boton.disabled = true;
+      await alConfirmar();
+    });
+    return boton;
+  }
+
+  function vistaMejoras() {
+    const volverA = vista.volverA ?? 'principal';
+    const notas = estado.mejoras.notas;
+    const pendientes = notas.filter((n) => !n.enviadoEn);
+    const enviadas = notas.filter((n) => n.enviadoEn);
+
+    const texto = h('textarea', {
+      id: 'm-texto', rows: 4, maxLength: 600, placeholder: 'Por ejemplo: «El botón de enviar queda muy chico»',
+    });
+    const error = h('p', { class: 'error-campo', role: 'alert' });
+    const guardar = h('button', { class: 'primario', type: 'submit' }, 'Guardar comentario');
+    const formulario = h(
+      'form', { class: 'formulario', novalidate: true },
+      h('p', { class: 'pista' },
+        'Anota aquí lo que falle o lo que te gustaría mejorar. Todo queda guardado en la aplicación y, cuando quieras (por ejemplo una vez por semana), se lo envías a Bruno.'),
+      h('div', { class: 'campo' },
+        h('label', { htmlFor: 'm-texto' }, '¿Qué falla o qué te gustaría mejorar?'), texto,
+        h('p', { class: 'pista' }, 'Una idea por comentario. No escribas nombres ni datos de pacientes.')),
+      error,
+      h('div', { class: 'acciones-formulario' }, guardar),
+    );
+    formulario.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      error.textContent = '';
+      guardar.disabled = true;
+      const r = await api.agregarMejora(texto.value);
+      if (!r.ok) {
+        error.textContent = r.error;
+        guardar.disabled = false;
+        return;
+      }
+      estado = r.estado;
+      ir('mejoras', { volverA, confirmar: vista.confirmar });
+    });
+
+    const cuerpo = h('div', { class: 'cuerpo' });
+
+    // Después de abrir WhatsApp no se sabe si de verdad se envió: se le pregunta (arriba, para que se vea).
+    const c = vista.confirmar;
+    if (c) {
+      cuerpo.append(h('div', { class: 'aviso', role: 'status' },
+        h('p', { class: 'aviso__texto' },
+          `Se abrió WhatsApp con ${c.ids.length} comentario${c.ids.length === 1 ? '' : 's'} para Bruno. Cuando lo hayas enviado, avísame para dejarlos marcados.`),
+        c.quedan ? h('p', { class: 'pista' }, `Quedan ${c.quedan} más: después de marcar estos, aprieta el botón otra vez para enviar el resto.`) : null,
+        c.cortadas ? h('p', { class: 'pista' }, 'Un comentario era muy largo y se mandó cortado; viene completo en la exportación.') : null,
+        h('div', { class: 'acciones-formulario' },
+          h('button', {
+            class: 'primario', type: 'button',
+            onclick: async (e) => {
+              e.currentTarget.disabled = true;
+              estado = await api.marcarMejorasEnviadas(c.ids);
+              ir('mejoras', { volverA });
+            },
+          }, 'Ya lo envié'),
+          h('button', { class: 'secundario', type: 'button', onclick: () => ir('mejoras', { volverA }) }, 'Todavía no'))));
+    }
+    cuerpo.append(formulario);
+
+    const filaNota = (n) => h('div', { class: 'fila fila--nota' },
+      h('div', { class: 'fila__texto' },
+        h('div', { class: 'fila__detalle' }, n.enviadoEn ? `${fechaCorta(n.creadoEn)} · enviado a Bruno el ${fechaCorta(n.enviadoEn)}` : fechaCorta(n.creadoEn)),
+        h('div', { class: 'nota__texto' }, n.texto)),
+      n.enviadoEn ? null : botonConfirmar({
+        etiqueta: 'Borrar', etiquetaSeguro: '¿Seguro?', clase: 'texto peligro',
+        alConfirmar: async () => { estado = await api.borrarMejora(n.id); ir('mejoras', { volverA, confirmar: vista.confirmar }); },
+      }));
+
+    if (pendientes.length) {
+      const enviar = h('button', { class: 'primario', type: 'button' }, 'Enviarle todo a Bruno por WhatsApp');
+      const errorEnvio = h('p', { class: 'error-campo', role: 'alert' });
+      enviar.addEventListener('click', async () => {
+        enviar.disabled = true;
+        const r = await api.enviarMejorasPorWhatsApp();
+        if (!r.ok) {
+          errorEnvio.textContent = r.error;
+          enviar.disabled = false;
+          return;
+        }
+        ir('mejoras', { volverA, confirmar: { ids: r.ids, quedan: r.quedan, cortadas: r.cortadas } });
+      });
+      cuerpo.append(
+        h('section', { class: 'grupo' },
+          h('h2', { class: 'grupo__titulo' }, `Pendientes de enviar (${pendientes.length})`),
+          pendientes.map(filaNota),
+          h('div', { class: 'acciones-formulario acciones-formulario--arriba' }, enviar), errorEnvio));
+    } else if (!enviadas.length) {
+      cuerpo.append(h('p', { class: 'vacio' }, 'Todavía no hay comentarios.'));
+    } else {
+      cuerpo.append(h('p', { class: 'vacio' }, 'No tienes comentarios pendientes: ya se los enviaste todos a Bruno.'));
+    }
+    if (enviadas.length) {
+      cuerpo.append(h('section', { class: 'grupo' },
+        h('h2', { class: 'grupo__titulo' }, `Ya enviados (${enviadas.length})`), enviadas.map(filaNota)));
+    }
+
+    return ventana(
+      'Comentarios para Bruno',
+      cabeceraSecundaria('Comentarios para Bruno', volverA),
+      cuerpo,
+      h('footer', { class: 'pie' },
+        h('button', { class: 'secundario', type: 'button', onclick: () => ir('exportar', { volverA: 'mejoras' }) },
+          'Exportar aplicación para Bruno')),
+    );
+  }
+
+  const MOTIVOS_COPIA = {
+    diaria: 'Copia del día',
+    manual: 'Copia hecha a mano',
+    'antes-de-volver': 'Guardada antes de volver atrás',
+  };
+
+  function vistaHistorial() {
+    const volverA = vista.volverA ?? 'ajustes';
+    if (!vista.copias && !vista.cargando) {
+      const esta = vista; // si mientras tanto se cambió de pantalla, la respuesta se descarta
+      esta.cargando = true;
+      api.listarCopias().then((copias) => {
+        esta.copias = copias;
+        esta.cargando = false;
+        if (vista === esta) pintar();
+      });
+    }
+    const copias = vista.copias ?? [];
+
+    const cuerpo = h('div', { class: 'cuerpo' },
+      h('p', { class: 'pista pista--arriba' },
+        'La aplicación guarda una copia de tus pacientes y de tus ajustes la primera vez que se abre cada día. Si algo sale mal, puedes volver a una de esas copias.'),
+      h('p', { class: 'pista' },
+        'Volver atrás cambia los pacientes, los mensajes ya enviados y el texto del recordatorio. No toca tu calendario ni tus comentarios. Antes de volver, la aplicación guarda cómo estaba todo, por si te arrepientes.'));
+    if (vista.listo) cuerpo.append(h('p', { class: 'aviso', role: 'status' }, vista.listo));
+    if (vista.error) cuerpo.append(h('p', { class: 'aviso aviso--error', role: 'alert' }, vista.error));
+
+    const ahora = h('button', { class: 'secundario', type: 'button' }, 'Hacer una copia ahora');
+    ahora.addEventListener('click', async () => {
+      ahora.disabled = true;
+      const nuevas = await api.copiarAhora();
+      vista = { nombre: 'historial', volverA, copias: nuevas, listo: 'Copia guardada.' };
+      pintar();
+    });
+    cuerpo.append(h('div', { class: 'acciones-formulario acciones-formulario--arriba' }, ahora));
+
+    if (!vista.copias) cuerpo.append(h('p', { class: 'vacio' }, 'Buscando las copias…'));
+    else if (!copias.length) cuerpo.append(h('p', { class: 'vacio' }, 'Todavía no hay copias. La primera se guarda al abrir la aplicación.'));
+    for (const c of copias) {
+      const hora = c.creadoEn ? ` · ${horaLocal(c.creadoEn)}` : '';
+      cuerpo.append(h('div', { class: 'fila' },
+        h('div', { class: 'fila__texto' },
+          h('div', { class: 'fila__nombre' }, `${fechaCorta(`${c.fecha}T12:00:00`)}${hora}`),
+          h('div', { class: 'fila__detalle' }, `${MOTIVOS_COPIA[c.motivo] ?? 'Copia'} · ${c.pacientes} paciente${c.pacientes === 1 ? '' : 's'}`)),
+        botonConfirmar({
+          etiqueta: 'Volver a esta', etiquetaSeguro: '¿Seguro? Volver', clase: 'secundario',
+          alConfirmar: async () => {
+            const r = await api.restaurarCopia(c.id);
+            if (r.ok) {
+              estado = r.estado;
+              vista = { nombre: 'historial', volverA, copias: r.copias, listo: `Listo: volviste a la copia del ${fechaCorta(`${c.fecha}T12:00:00`)}.` };
+            } else {
+              vista = { nombre: 'historial', volverA, copias, error: r.error };
+            }
+            pintar();
+          },
+        })));
+    }
+    return ventana('Historial y copias', cabeceraSecundaria('Historial y copias', volverA), cuerpo);
+  }
+
+  function vistaExportar() {
+    const volverA = vista.volverA ?? 'ajustes';
+    const sin = h('input', { id: 'x-sin', type: 'radio', name: 'x-datos', value: 'sin', checked: true });
+    const con = h('input', { id: 'x-con', type: 'radio', name: 'x-datos', value: 'con' });
+    const conDatos = () => con.checked;
+    const resultado = h('div', { class: 'resultado', 'aria-live': 'polite' });
+    const guardar = h('button', { class: 'primario', type: 'button' }, 'Guardar archivo');
+
+    guardar.addEventListener('click', async () => {
+      guardar.disabled = true;
+      resultado.replaceChildren();
+      const usadoConDatos = conDatos();
+      const r = await api.exportarAplicacion(usadoConDatos);
+      guardar.disabled = false;
+      if (r.cancelado) return;
+      if (!r.ok) {
+        resultado.append(h('p', { class: 'aviso aviso--error', role: 'alert' }, r.error));
+        return;
+      }
+      const pendientes = estado.mejoras.pendientes;
+      resultado.append(h('div', { class: 'aviso', role: 'status' },
+        h('p', { class: 'aviso__texto' }, `Listo. Guardé «${r.nombre}» en la carpeta «${r.carpeta}».`),
+        h('p', { class: 'pista' },
+          'Para enviárselo: abre WhatsApp con Bruno, aprieta el clip, elige «Documento» y selecciona ese archivo.'),
+        h('div', { class: 'acciones-formulario' },
+          h('button', { class: 'secundario', type: 'button', onclick: () => api.mostrarExportacion() }, 'Mostrar el archivo'),
+          h('button', { class: 'primario', type: 'button', onclick: () => api.exportacionPorWhatsApp(usadoConDatos) }, 'Abrir WhatsApp con Bruno')),
+        pendientes
+          ? h('div', { class: 'acciones-formulario acciones-formulario--arriba' },
+            h('p', { class: 'pista' }, 'El archivo lleva todos tus comentarios. Cuando se lo hayas enviado, puedes dejarlos marcados:'),
+            h('button', {
+              class: 'secundario', type: 'button',
+              onclick: async (e) => {
+                e.currentTarget.disabled = true;
+                estado = await api.marcarMejorasEnviadas(estado.mejoras.notas.filter((n) => !n.enviadoEn).map((n) => n.id));
+                ir('mejoras', { volverA: 'ajustes' });
+              },
+            }, `Ya lo envié: marcar mis ${pendientes} comentario${pendientes === 1 ? '' : 's'}`))
+          : null));
+    });
+
+    const opcion = (entrada, titulo, detalle) => h('div', { class: 'campo' },
+      h('label', { class: 'casilla', htmlFor: entrada.id }, entrada,
+        h('span', {}, h('strong', {}, titulo), h('br'), h('span', { class: 'pista' }, detalle))));
+
+    return ventana(
+      'Exportar aplicación para Bruno',
+      cabeceraSecundaria('Exportar aplicación para Bruno', volverA),
+      h('div', { class: 'cuerpo' },
+        h('div', { class: 'formulario' },
+          h('p', { class: 'pista' },
+            'Arma un solo archivo para enviárselo a Bruno, por si necesita revisar o cambiar algo en la aplicación. Elige qué lleva:'),
+          opcion(sin, 'Sin datos de pacientes',
+            'Lleva la aplicación, tus ajustes, tus comentarios y el registro de errores. No lleva pacientes ni historial.'),
+          opcion(con, 'Con datos de pacientes e historial',
+            'Además lleva tus pacientes, los mensajes ya enviados y todo el historial de copias diarias. Son datos de salud: envíalo solo a Bruno.'),
+          h('p', { class: 'pista' }, 'Nunca se envía la dirección secreta de tu calendario.'),
+          h('div', { class: 'acciones-formulario' }, guardar),
+          resultado)),
+    );
+  }
+
   // ───────────── Dibujar ─────────────
 
   function pintar() {
     if (!estado) return;
     const nodo = {
       pacientes: vistaPacientes, formulario: vistaFormulario, ajustes: vistaAjustes,
+      mejoras: vistaMejoras, historial: vistaHistorial, exportar: vistaExportar,
     }[vista.nombre]?.() ?? vistaPrincipal();
 
     const cuerpoAnterior = raiz.querySelector('.cuerpo');

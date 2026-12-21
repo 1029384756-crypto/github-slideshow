@@ -13,14 +13,38 @@
   const { construirEnlaceWhatsApp, normalizarTelefono } = window.registro.telefono;
   const { PLANTILLA_POR_DEFECTO, armarMensaje, normalizarTexto } = window.registro.recordatorios;
   const { PACIENTES_DEMO, sesionesDemo } = window.registro.demo;
-  const { inicioDelDia, sumarDias } = window.registro.fechas;
+  const { inicioDelDia, sumarDias, claveDia } = window.registro.fechas;
+  const mejoras = window.registro.mejoras;
 
   const datos = {
     ajustes: { mensaje: PLANTILLA_POR_DEFECTO, horaAviso: '08:00', avisoDiario: true, pais: 'CL', abrirAlIniciar: true },
     pacientes: [],
     enviados: {},
     ignorados: [],
+    mejoras: [],
   };
+  // Historial de la vista previa: vive en memoria (en la aplicación real son archivos en la carpeta de datos).
+  const copias = [];
+  const instantanea = () => JSON.parse(JSON.stringify({
+    pacientes: datos.pacientes, enviados: datos.enviados, ignorados: datos.ignorados,
+    ajustes: { mensaje: datos.ajustes.mensaje, horaAviso: datos.ajustes.horaAviso, avisoDiario: datos.ajustes.avisoDiario, pais: datos.ajustes.pais },
+  }));
+  const guardarCopia = (motivo, ahora = new Date()) => {
+    const dos = (n) => String(n).padStart(2, '0');
+    const sufijo = motivo === 'diaria' ? '' : `-${dos(ahora.getHours())}${dos(ahora.getMinutes())}${dos(ahora.getSeconds())}-${motivo}`;
+    copias.push({ id: `${claveDia(ahora)}${sufijo}`, fecha: claveDia(ahora), motivo, creadoEn: ahora.toISOString(), datos: instantanea() });
+  };
+  const listaDeCopias = () => [...copias]
+    .sort((a, b) => (a.id < b.id ? 1 : -1))
+    .map((c) => ({ id: c.id, fecha: c.fecha, motivo: c.motivo, creadoEn: c.creadoEn, version: '0.2.0', pacientes: c.datos.pacientes.length }));
+  // Ya hay copias de los días anteriores, como si la aplicación llevara varios días abierta.
+  for (let atras = 3; atras >= 1; atras -= 1) {
+    const dia = sumarDias(new Date(), -atras);
+    dia.setHours(8, 5, 0, 0);
+    copias.push({ id: claveDia(dia), fecha: claveDia(dia), motivo: 'diaria', creadoEn: dia.toISOString(), datos: { pacientes: [], enviados: {}, ignorados: [], ajustes: { mensaje: PLANTILLA_POR_DEFECTO, horaAviso: '08:00', avisoDiario: false, pais: 'CL' } } });
+  }
+  guardarCopia('diaria');
+  let ultimaExportacionConDatos = false;
   const enviadosDemo = {};
   let conectado = false;
   let calendario = { sesiones: [], error: null, actualizadoEn: null };
@@ -30,7 +54,7 @@
   const aviso = (mensaje) => parent.postMessage({ ...mensaje }, '*');
   const estado = () => construirEstado({
     // `empaquetada`: la aplicación real instalada, que es donde existe la opción de abrir al encender.
-    ahora: new Date(), demo: !conectado, datos, enviadosDemo, calendario, empaquetada: true, diasAdelante: 7,
+    ahora: new Date(), demo: !conectado, datos, enviadosDemo, calendario, empaquetada: true, version: '0.2.0', diasAdelante: 7,
   });
   const cambio = () => {
     const actual = estado();
@@ -132,6 +156,58 @@
         avisoDiario: Boolean(nuevos?.avisoDiario), abrirAlIniciar: Boolean(nuevos?.abrirAlIniciar),
       });
       return { ok: true, estado: cambio() };
+    },
+
+    // ── Para Bruno ──
+    agregarMejora: async (texto) => {
+      const r = mejoras.agregarNota(datos.mejoras, texto);
+      return r.ok ? { ok: true, estado: cambio() } : r;
+    },
+    borrarMejora: async (id) => {
+      mejoras.borrarPendiente(datos.mejoras, String(id));
+      return cambio();
+    },
+    enviarMejorasPorWhatsApp: async () => {
+      const m = mejoras.mensajeParaBruno({ mejoras: datos.mejoras, version: '0.2.0' });
+      if (!m.ids.length) return { ok: false, error: 'No hay notas pendientes para enviar.' };
+      aviso({ t: 'whatsapp', enlace: m.enlace, texto: m.texto, nombre: 'Bruno', telefono: '+56 9 0000 0000' });
+      return { ok: true, ids: m.ids, quedan: m.quedan, cortadas: m.cortadas.length };
+    },
+    marcarMejorasEnviadas: async (ids) => {
+      if (Array.isArray(ids)) mejoras.marcarEnviadas(datos.mejoras, ids.map(String));
+      return cambio();
+    },
+    listarCopias: async () => listaDeCopias(),
+    copiarAhora: async () => {
+      guardarCopia('manual');
+      return listaDeCopias();
+    },
+    restaurarCopia: async (id) => {
+      const copia = copias.find((c) => c.id === id);
+      if (!copia) return { ok: false, error: 'No pude volver a esa copia. Tus datos de ahora no se tocaron.' };
+      guardarCopia('antes-de-volver');
+      Object.assign(datos, {
+        pacientes: JSON.parse(JSON.stringify(copia.datos.pacientes)),
+        enviados: JSON.parse(JSON.stringify(copia.datos.enviados)),
+        ignorados: JSON.parse(JSON.stringify(copia.datos.ignorados)),
+      });
+      Object.assign(datos.ajustes, copia.datos.ajustes);
+      return { ok: true, estado: cambio(), copias: listaDeCopias() };
+    },
+    exportarAplicacion: async (conDatos) => {
+      ultimaExportacionConDatos = Boolean(conDatos);
+      const d = new Date();
+      const nombre = `Burbuja-para-Bruno-${claveDia(d)}-${conDatos ? 'con-datos' : 'sin-datos'}.zip`;
+      return { ok: true, nombre, carpeta: 'Escritorio (en la vista previa no se crea ningún archivo)' };
+    },
+    mostrarExportacion: async () => {
+      aviso({ t: 'info', titulo: 'En la aplicación real se abriría la carpeta', texto: 'Se abre la carpeta del Escritorio con el archivo seleccionado.' });
+      return true;
+    },
+    exportacionPorWhatsApp: async (conDatos) => {
+      const enlace = mejoras.mensajeDeExportacion({ conDatos: Boolean(conDatos ?? ultimaExportacionConDatos), version: '0.2.0' });
+      aviso({ t: 'whatsapp', enlace, texto: decodeURIComponent(enlace.split('?text=')[1]), nombre: 'Bruno', telefono: '+56 9 0000 0000' });
+      return true;
     },
 
     cerrarPanel: () => aviso({ t: 'cerrar' }),
