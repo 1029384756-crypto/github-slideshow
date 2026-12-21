@@ -106,14 +106,21 @@ html, body {
 .linea--titulo { width: 45%; height: 16px; background: #c9c9c9; margin-bottom: 18px; }
 .linea--corta { width: 62%; }
 
+/* El marco de la burbuja es un círculo, no un cuadrado: recortado y sin fondo, para que ni al
+   arrastrarla ni al pasar el mouse se vea ninguna esquina. */
 .marco-burbuja {
   position: absolute;
   top: 120px;
   left: 0;
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   border: 0;
+  border-radius: 50%;
+  clip-path: circle(50%);
   background: transparent;
+  color-scheme: normal;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
   z-index: 20;
 }
 .marco-panel {

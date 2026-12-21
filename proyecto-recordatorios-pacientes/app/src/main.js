@@ -10,12 +10,13 @@ const { leerSesiones } = require('./lib/calendario');
 const { PACIENTES_DEMO } = require('./lib/demo');
 const { construirEstado: calcularEstado } = require('./lib/estado');
 const { claveDia, hora, inicioDelDia, sumarDias } = require('./lib/fechas');
+const { distanciaAlCirculo, rectangulosDeCirculo } = require('./lib/forma');
 const { validarPaciente } = require('./lib/pacientes');
 const { PLANTILLA_POR_DEFECTO, armarMensaje, normalizarTexto } = require('./lib/recordatorios');
 const { cifrar, descifrar } = require('./lib/secreto');
 const { construirEnlaceWhatsApp, normalizarTelefono } = require('./lib/telefono');
 
-const TAMANO_BURBUJA = 64;
+const TAMANO_BURBUJA = 56; // ventana cuadrada que contiene el círculo de 48 px; la forma la recorta a círculo (ver aplicarFormaCircular)
 const PANEL_ANCHO = 380;
 const PANEL_ALTO = 560;
 const RADIO_TRANSPARENCIA = 140; // a cuántos píxeles de la burbuja empieza a aclararse
@@ -182,6 +183,18 @@ function posicionInicial() {
   return { x: area.x + area.width - TAMANO_BURBUJA - 24, y: area.y + 120 };
 }
 
+// Una ventana siempre es un cuadrado. Con esto la burbuja deja de serlo: fuera del círculo no se
+// dibuja nada y el mouse pasa de largo hacia lo que haya debajo. (Solo Windows y Linux; en macOS
+// no existe y la ventana ya es transparente, así que se ve igual.)
+function aplicarFormaCircular(ventana) {
+  if (typeof ventana.setShape !== 'function') return;
+  try {
+    ventana.setShape(rectangulosDeCirculo(TAMANO_BURBUJA));
+  } catch (error) {
+    console.warn('No se pudo dar forma circular a la burbuja:', error.message);
+  }
+}
+
 function crearBurbuja() {
   const { x, y } = posicionInicial();
   burbuja = new BrowserWindow({
@@ -194,6 +207,7 @@ function crearBurbuja() {
   });
   burbuja.setAlwaysOnTop(true, 'floating');
   burbuja.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  aplicarFormaCircular(burbuja);
   burbuja.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   burbuja.webContents.on('will-navigate', (evento) => evento.preventDefault());
   burbuja.loadFile(path.join(__dirname, 'renderer', 'burbuja.html'));
@@ -270,9 +284,9 @@ function vigilarMouse() {
     if (!arrastre && !panelVisible()) {
       const p = screen.getCursorScreenPoint();
       const b = burbuja.getBounds();
-      const dx = Math.max(b.x - p.x, 0, p.x - (b.x + b.width));
-      const dy = Math.max(b.y - p.y, 0, p.y - (b.y + b.height));
-      const distancia = Math.hypot(dx, dy);
+      const distancia = distanciaAlCirculo(
+        p, { x: b.x + b.width / 2, y: b.y + b.height / 2 }, TAMANO_BURBUJA / 2,
+      );
       if (distancia === 0) {
         sobreDesde ??= Date.now();
         transparente = Date.now() - sobreDesde < ESPERA_SOLIDA_MS;

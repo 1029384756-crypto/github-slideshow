@@ -1,25 +1,31 @@
 html, body {
   margin: 0;
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   overflow: hidden;
   background: transparent;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent; /* en pantallas táctiles, sin el destello cuadrado al tocar */
+  touch-action: none;
 }
 
 /* Un círculo blanco de 48 px con el logo en negro (#141414). Sin colores, sin sombras, sin números,
-   sin globos: tiene que pasar casi desapercibido. */
+   sin globos: tiene que pasar casi desapercibido. La ventana (56 px) se recorta a círculo desde
+   main.js, y aquí el botón, su foco y su recorte también son redondos: en ningún lado hay esquinas. */
 .burbuja {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: 4px;
+  left: 4px;
   width: 48px;
   height: 48px;
   padding: 0;
   border: 0;
   border-radius: 50%;
+  overflow: hidden;
   background: transparent;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
   cursor: grab;
   opacity: 0.92;
   transition: opacity 0.25s ease, transform 0.15s ease;

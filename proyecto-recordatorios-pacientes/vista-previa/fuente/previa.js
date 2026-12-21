@@ -9,7 +9,7 @@
   const marcoPanel = document.getElementById('marco-panel');
   const zonaAviso = document.getElementById('aviso');
 
-  const TAMANO_BURBUJA = 64;
+  const TAMANO_BURBUJA = 56;
   const PANEL_ANCHO = 380;
   const PANEL_ALTO = 560;
   const RADIO_TRANSPARENCIA = 140;
