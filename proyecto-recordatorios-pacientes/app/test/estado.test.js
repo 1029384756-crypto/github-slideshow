@@ -94,3 +94,23 @@ test('los pacientes de ejemplo son de distintos países', () => {
   });
   assert.deepEqual(estado.pacientes.map((p) => p.pais), ['CL', 'AR', 'UY', 'US']);
 });
+
+test('un recordatorio con WhatsApp abierto espera confirmación: sigue pendiente hasta que se confirme', () => {
+  const datos = datosIniciales();
+  const base = { ahora: AHORA, demo: true, datos, enviadosDemo: {}, calendario: null };
+  const manana = (estado) => estado.dias.find((d) => d.esManana).items.filter((i) => i.estado === 'listo');
+
+  const sin = construirEstado(base);
+  assert.ok(manana(sin).every((i) => i.abiertoEn === null && i.enviadoEn === null));
+
+  const id = manana(sin)[0].id;
+  const abierto = construirEstado({ ...base, abiertos: { [id]: '2026-12-20T19:00:00.000Z' } });
+  const item = manana(abierto).find((i) => i.id === id);
+  assert.equal(item.abiertoEn, '2026-12-20T19:00:00.000Z');
+  assert.equal(item.enviadoEn, null, 'abrir WhatsApp no es enviar');
+  assert.equal(abierto.pendientes, sin.pendientes, 'sigue contando como pendiente');
+  assert.ok(manana(abierto).filter((i) => i.id !== id).every((i) => i.abiertoEn === null));
+
+  const confirmado = construirEstado({ ...base, enviadosDemo: { [id]: '2026-12-20T19:00:00.000Z' } });
+  assert.equal(confirmado.pendientes, sin.pendientes - 1);
+});

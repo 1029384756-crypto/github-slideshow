@@ -73,6 +73,18 @@
     );
   }
 
+  // Abre el formulario para corregir a un paciente (desde la lista o desde su tarjeta).
+  function editarPaciente(p, volverA) {
+    ir('formulario', {
+      // Con país conocido se muestra el número sin el código; si no, completo con «+».
+      paciente: {
+        id: p.id, nombre: p.nombre, alias: p.alias.join(', '),
+        pais: p.pais, telefono: p.pais ? p.nacional : `+${p.telefono}`,
+      },
+      volverA,
+    });
+  }
+
   // ───────────── Pantalla principal ─────────────
 
   function tarjeta(item) {
@@ -80,10 +92,33 @@
     const acciones = h('div', { class: 'tarjeta__acciones' });
 
     if (item.estado === 'listo') {
-      if (!enviado) {
+      if (item.abiertoEn) {
+        // WhatsApp se abrió con el mensaje, pero la aplicación no puede saber si se apretó «enviar».
+        const si = h('button', { class: 'primario', type: 'button' }, 'Sí, lo envié');
+        si.addEventListener('click', () => accion(si, () => api.confirmarEnvio(item.id)));
+        const no = h('button', { class: 'texto', type: 'button' }, 'No, todavía no');
+        no.addEventListener('click', () => accion(no, () => api.cancelarEnvio(item.id)));
+        // Si WhatsApp no encontró el chat, normalmente el número está mal: se corrige desde aquí.
+        const corregir = h('button', { class: 'texto', type: 'button' }, 'Corregir el número');
+        corregir.addEventListener('click', async () => {
+          corregir.disabled = true;
+          estado = await api.cancelarEnvio(item.id);
+          const completo = estado.pacientes.find((x) => x.id === item.paciente.id);
+          if (completo) editarPaciente(completo, 'principal');
+          else pintar();
+        });
+        acciones.append(h('span', { class: 'pregunta', role: 'status' }, '¿Lo enviaste por WhatsApp?'), si, no,
+          estado.demo ? null : corregir);
+      } else if (!enviado) {
         const boton = h('button', { class: 'primario', type: 'button' }, 'Enviar mensaje');
         boton.addEventListener('click', () => accion(boton, () => api.enviar(item.id)));
         acciones.append(boton);
+        const completo = estado.pacientes.find((x) => x.id === item.paciente.id);
+        if (!estado.demo && completo) {
+          acciones.append(h('button', {
+            class: 'texto', type: 'button', onclick: () => editarPaciente(completo, 'principal'),
+          }, 'Editar paciente'));
+        }
       } else {
         const reenviar = h('button', { class: 'secundario', type: 'button' }, 'Reenviar');
         reenviar.addEventListener('click', () => accion(reenviar, () => api.enviar(item.id)));
@@ -200,14 +235,7 @@
           h('div', { class: 'fila__detalle' }, `${p.paisNombre ? `${p.paisNombre} · ` : ''}+${p.telefono}`)),
         estado.demo ? null : h('button', {
           class: 'secundario', type: 'button',
-          onclick: () => ir('formulario', {
-            // Con país conocido se muestra el número sin el código; si no, completo con «+».
-            paciente: {
-              id: p.id, nombre: p.nombre, alias: p.alias.join(', '),
-              pais: p.pais, telefono: p.pais ? p.nacional : `+${p.telefono}`,
-            },
-            volverA: 'pacientes',
-          }),
+          onclick: () => editarPaciente(p, 'pacientes'),
         }, 'Editar')));
     }
     return ventana(

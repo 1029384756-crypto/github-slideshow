@@ -65,6 +65,7 @@ let reintentos = 0;
 let ultimoErrorCalendario = '';
 let temporizadorReintento = null;
 const enviadosDemo = {};
+const abiertos = {}; // { [idSesion]: ISO } WhatsApp abierto con el mensaje, esperando que Adriano confirme el envío (solo en memoria)
 
 const preferenciasWeb = () => ({
   preload: path.join(__dirname, 'preload.js'),
@@ -85,6 +86,7 @@ function construirEstado() {
     demo: modoDemo(),
     datos: almacen.datos,
     enviadosDemo,
+    abiertos,
     calendario,
     empaquetada: app.isPackaged,
     version: app.getVersion(),
@@ -405,17 +407,36 @@ function registrarMensajes() {
     const paciente = (demo ? PACIENTES_DEMO : almacen.datos.pacientes).find((p) => p.id === item.paciente.id);
     if (!paciente) return construirEstado();
     abrirEnlace(construirEnlaceWhatsApp(demo ? '' : paciente.telefono, item.mensaje));
-    const marca = new Date().toISOString();
-    if (demo) enviadosDemo[id] = marca;
+    // Abrir WhatsApp NO es enviar: la aplicación no puede saber si se apretó «enviar». Se queda
+    // esperando y se lo pregunta a Adriano (recordatorio:confirmar / recordatorio:cancelar).
+    abiertos[id] = new Date().toISOString();
+    anotar('info', 'Se abrió WhatsApp con un recordatorio; falta que se confirme el envío');
+    return avisarCambio();
+  });
+
+  ipcMain.handle('recordatorio:confirmar', (_e, id) => {
+    id = String(id);
+    const abierto = abiertos[id];
+    delete abiertos[id];
+    if (!abierto) return construirEstado(); // ya se confirmó, o la aplicación se reinició
+    if (modoDemo()) enviadosDemo[id] = abierto;
     else {
-      almacen.datos.enviados[id] = marca;
+      almacen.datos.enviados[id] = abierto;
       almacen.limpiarEnviados();
       almacen.guardar();
     }
+    anotar('info', 'Recordatorio confirmado como enviado');
+    return avisarCambio();
+  });
+
+  // «Todavía no»: no se marca nada y vuelve el botón de enviar.
+  ipcMain.handle('recordatorio:cancelar', (_e, id) => {
+    delete abiertos[String(id)];
     return avisarCambio();
   });
 
   ipcMain.handle('recordatorio:desmarcar', (_e, id) => {
+    delete abiertos[String(id)];
     if (modoDemo()) delete enviadosDemo[id];
     else {
       delete almacen.datos.enviados[id];

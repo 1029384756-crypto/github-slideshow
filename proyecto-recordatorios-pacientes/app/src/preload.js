@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('api', {
   obtenerEstado: () => ipcRenderer.invoke('estado:obtener'),
   actualizar: () => ipcRenderer.invoke('estado:actualizar'),
   enviar: (id) => ipcRenderer.invoke('recordatorio:enviar', id),
+  confirmarEnvio: (id) => ipcRenderer.invoke('recordatorio:confirmar', id),
+  cancelarEnvio: (id) => ipcRenderer.invoke('recordatorio:cancelar', id),
   desmarcar: (id) => ipcRenderer.invoke('recordatorio:desmarcar', id),
   validarTelefono: (texto, pais) => ipcRenderer.invoke('telefono:validar', texto, pais),
   guardarPaciente: (datos) => ipcRenderer.invoke('paciente:guardar', datos),

@@ -12,6 +12,7 @@ const { pendientes } = require('./mejoras');
 // `demo`: todavía no hay calendario conectado, se usan datos de ejemplo.
 function construirEstado({
   ahora, demo, datos, enviadosDemo, calendario, empaquetada = false, version = '', diasAdelante = 7,
+  abiertos = {}, // { [idSesion]: ISO } WhatsApp se abrió con ese mensaje, pero todavía no se confirma que se envió
 }) {
   const pacientes = demo ? PACIENTES_DEMO : datos.pacientes;
   const sesiones = demo ? sesionesDemo(ahora) : calendario.sesiones;
@@ -23,6 +24,9 @@ function construirEstado({
     ahora,
     diasAdelante,
   });
+  for (const dia of dias) {
+    for (const item of dia.items) item.abiertoEn = item.estado === 'listo' ? (abiertos[item.id] ?? null) : null;
+  }
   return {
     demo,
     empaquetada,

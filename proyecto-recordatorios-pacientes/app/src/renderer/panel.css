@@ -169,6 +169,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .tarjeta__aviso { margin: 4px 0 8px; color: var(--suave); font-size: 13px; }
 .tarjeta__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .enviado { color: var(--verde); font: 700 13px/1.2 var(--titulos); }
+.pregunta { flex-basis: 100%; color: var(--acento-oscuro); font: 700 13px/1.3 var(--titulos); }
 
 /* ── Pacientes ── */
 .fila {
