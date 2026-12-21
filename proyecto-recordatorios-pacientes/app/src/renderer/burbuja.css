@@ -20,7 +20,7 @@ html, body {
   border-radius: 14px;
   background: #1f4e4a;
   color: #f4f1ea;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); /* cabe en los 8 px libres de la ventana */
   cursor: grab;
   transition: opacity 0.25s ease, transform 0.15s ease;
 }

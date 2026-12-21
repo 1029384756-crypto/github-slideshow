@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Burbuja de recordatorios · vista previa</title>
+  <meta name="claude:search" content="Vista previa interactiva de una burbuja flotante de escritorio que recuerda a qué pacientes avisar para la sesión de mañana. Se aprieta la burbuja para abrir un panel con las sesiones, se arrastra por la pantalla y se aclara cuando el mouse pasa cerca. Los botones muestran el mensaje de WhatsApp que se abriría. Todos los datos son de ejemplo. Parecida a un widget flotante o a un asistente de recordatorios de citas.">
+  <link rel="stylesheet" href="previa.css">
+</head>
+<body>
+  <header class="encabezado">
+    <div>
+      <h1>Burbuja de recordatorios <span class="etiqueta">vista previa</span></h1>
+      <p>Datos de ejemplo. En esta vista no se le escribe a nadie.</p>
+    </div>
+    <button id="reiniciar" class="boton-reiniciar" type="button">Volver a empezar</button>
+  </header>
+
+  <main id="escritorio" class="escritorio">
+    <section class="ayuda" aria-label="Cómo probarla">
+      <h2>Pruébala</h2>
+      <ol>
+        <li>Aprieta la burbuja (el cuadrado con un punto) para abrir o cerrar el panel.</li>
+        <li>Arrástrala a donde quieras. Acerca el mouse sin tocarla: se aclara para no tapar lo que haya debajo. Si te quedas encima, vuelve a verse sólida.</li>
+        <li>Aprieta <strong>Enviar mensaje</strong>: verás el chat y el texto que abriría WhatsApp.</li>
+        <li>En <strong>Ajustes</strong> pega cualquier dirección que empiece con <code>https://</code> para simular que conectaste tu calendario. Luego usa <strong>Es un paciente</strong> para registrar un teléfono.</li>
+      </ol>
+      <p class="ayuda__nota">La aplicación real se abre sola al encender el computador y avisa a la hora que elijas. Aquí el aviso se simula abriendo el panel al cargar.</p>
+    </section>
+
+    <div class="documento" aria-hidden="true">
+      <div class="documento__barra"><span></span><span></span><span></span></div>
+      <div class="documento__cuerpo">
+        <div class="linea linea--titulo"></div>
+        <div class="linea"></div><div class="linea"></div><div class="linea linea--corta"></div>
+        <div class="linea"></div><div class="linea"></div><div class="linea"></div>
+        <div class="linea linea--corta"></div>
+        <div class="linea"></div><div class="linea"></div>
+      </div>
+    </div>
+
+    <iframe id="marco-burbuja" class="marco-burbuja" title="Burbuja flotante" src="marco-burbuja.html"></iframe>
+    <iframe id="marco-panel" class="marco-panel" title="Panel de recordatorios" src="marco-panel.html" hidden></iframe>
+  </main>
+
+  <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+  <script src="previa.js"></script>
+</body>
+</html>

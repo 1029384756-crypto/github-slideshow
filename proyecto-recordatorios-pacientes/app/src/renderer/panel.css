@@ -29,7 +29,8 @@ html, body {
   background: #fff;
   border: 1px solid var(--linea);
   border-radius: 16px;
-  box-shadow: 0 8px 28px rgba(20, 30, 30, 0.28);
+  /* La sombra tiene que caber en los 14 px transparentes de la ventana, o se ve cortada. */
+  box-shadow: 0 1px 3px rgba(20, 30, 30, 0.25), 0 3px 10px rgba(20, 30, 30, 0.22);
 }
 
 /* ── Cabecera y pie ── */
