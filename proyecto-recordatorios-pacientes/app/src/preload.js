@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('api', {
 
   burbuja: {
     click: () => ipcRenderer.send('burbuja:click'),
+    presion: (apretada) => ipcRenderer.send('burbuja:presion', Boolean(apretada)),
     arrastrarInicio: () => ipcRenderer.send('burbuja:arrastrar-inicio'),
     arrastrarMover: (dx, dy) => ipcRenderer.send('burbuja:arrastrar-mover', dx, dy),
     arrastrarFin: () => ipcRenderer.send('burbuja:arrastrar-fin'),

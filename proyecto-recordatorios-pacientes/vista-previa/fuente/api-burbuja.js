@@ -10,6 +10,7 @@
   window.api = {
     burbuja: {
       click: () => avisar({ t: 'click' }),
+      presion: () => {}, // en la página no hay nada que atravesar
       arrastrarInicio: () => avisar({ t: 'arrastrar-inicio' }),
       arrastrarMover: (dx, dy) => avisar({ t: 'arrastrar-mover', dx, dy }),
       arrastrarFin: () => avisar({ t: 'arrastrar-fin' }),

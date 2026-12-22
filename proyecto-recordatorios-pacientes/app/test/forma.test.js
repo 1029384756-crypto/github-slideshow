@@ -54,3 +54,36 @@ test('distanciaAlCirculo: 0 dentro y encima, y crece hacia afuera', () => {
   // En diagonal, la esquina del cuadrado que rodea al círculo ya está "afuera".
   assert.ok(distanciaAlCirculo({ x: 124, y: 124 }, c, 24) > 9);
 });
+
+const { comportamientoDeLaBurbuja } = require('../src/lib/forma');
+
+const reglas = { radioTransparencia: 140, esperaSolidaMs: 400, esperaAtravesarMs: 3000 };
+const comportamiento = (extra) => comportamientoDeLaBurbuja({ distancia: 0, esperaEncimaMs: 0, ocupada: false, ...reglas, ...extra });
+
+test('burbuja: lejos del mouse se ve normal; cerca se aclara', () => {
+  assert.deepEqual(comportamiento({ distancia: 500 }), { transparente: false, atravesar: false });
+  assert.deepEqual(comportamiento({ distancia: 100 }), { transparente: true, atravesar: false });
+  assert.deepEqual(comportamiento({ distancia: 1 }), { transparente: true, atravesar: false });
+});
+
+test('burbuja: con el mouse encima, primero se aclara, luego es sólida para poder hacerle clic', () => {
+  assert.deepEqual(comportamiento({ esperaEncimaMs: 0 }), { transparente: true, atravesar: false });
+  assert.deepEqual(comportamiento({ esperaEncimaMs: 399 }), { transparente: true, atravesar: false });
+  assert.deepEqual(comportamiento({ esperaEncimaMs: 400 }), { transparente: false, atravesar: false });
+  assert.deepEqual(comportamiento({ esperaEncimaMs: 2999 }), { transparente: false, atravesar: false });
+});
+
+test('burbuja: a los 3 segundos encima sin hacer clic, deja pasar los clics (y se aclara para avisarlo)', () => {
+  assert.deepEqual(comportamiento({ esperaEncimaMs: 3000 }), { transparente: true, atravesar: true });
+  assert.deepEqual(comportamiento({ esperaEncimaMs: 60000 }), { transparente: true, atravesar: true });
+});
+
+test('burbuja: con un clic o arrastre en curso, o con el panel abierto, nunca deja pasar los clics', () => {
+  assert.deepEqual(comportamiento({ esperaEncimaMs: 60000, ocupada: true }), { transparente: false, atravesar: false });
+  assert.deepEqual(comportamiento({ distancia: 50, ocupada: true }), { transparente: false, atravesar: false });
+});
+
+test('burbuja: al sacar el mouse del círculo vuelve a responder', () => {
+  assert.equal(comportamiento({ esperaEncimaMs: 5000 }).atravesar, true);
+  assert.equal(comportamiento({ distancia: 2, esperaEncimaMs: 5000 }).atravesar, false);
+});

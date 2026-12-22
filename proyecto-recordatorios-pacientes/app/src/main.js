@@ -13,7 +13,7 @@ const { leerSesiones } = require('./lib/calendario');
 const { PACIENTES_DEMO } = require('./lib/demo');
 const { construirEstado: calcularEstado } = require('./lib/estado');
 const { claveDia, hora, inicioDelDia, sumarDias } = require('./lib/fechas');
-const { distanciaAlCirculo, rectangulosDeCirculo } = require('./lib/forma');
+const { comportamientoDeLaBurbuja, distanciaAlCirculo, rectangulosDeCirculo } = require('./lib/forma');
 const { Historial, aplicarCopia } = require('./lib/historial');
 const mejoras = require('./lib/mejoras');
 const { validarPaciente } = require('./lib/pacientes');
@@ -28,6 +28,9 @@ const PANEL_ANCHO = 380;
 const PANEL_ALTO = 560;
 const RADIO_TRANSPARENCIA = 140; // a cuántos píxeles de la burbuja empieza a aclararse
 const ESPERA_SOLIDA_MS = 400; // cuánto debe quedarse el mouse encima para que vuelva a verse sólida
+// Si el mouse se queda encima de la burbuja tanto tiempo sin hacer clic, la burbuja se deja atravesar:
+// el clic le llega a lo que hay detrás (un botón, un enlace) y la burbuja no se mueve ni se abre.
+const ESPERA_ATRAVESAR_MS = 3000;
 const REFRESCO_MS = 10 * 60 * 1000;
 // Si no se pudo leer el calendario (por ejemplo, al encender el computador todavía no hay internet),
 // se vuelve a intentar pronto: 30 s, 1 min, 2 min, 4 min y luego cada 5 min hasta que funcione.
@@ -65,6 +68,8 @@ let arrastre = null; // posición de la burbuja cuando empezó a arrastrarse
 let calendario = { sesiones: [], error: null, actualizadoEn: null };
 let cerca = false;
 let sobreDesde = null;
+let atraviesa = false; // la burbuja está dejando pasar los clics a lo que hay detrás
+let presionada = false; // hay un botón del mouse apretado sobre la burbuja (clic o arrastre en curso)
 let reintentos = 0;
 let ultimoErrorCalendario = '';
 let temporizadorReintento = null;
@@ -371,27 +376,36 @@ function cerrarPanel() {
   if (panelVisible()) panel.hide();
 }
 
-// La burbuja se aclara cuando el mouse pasa cerca, para no tapar lo que hay
-// debajo. Si el mouse se queda encima unos instantes, vuelve a verse sólida.
+// La burbuja se aclara cuando el mouse pasa cerca, para no tapar lo que hay debajo.
+// Si el mouse se queda encima unos instantes, vuelve a verse sólida (para poder hacerle clic).
+// Si se queda encima 3 segundos sin hacer clic, se aclara otra vez y deja pasar los clics a lo
+// que hay detrás de ella, sin moverse. Al sacar el mouse del círculo vuelve a responder normal.
+// Un clic, un arrastre o un botón apretado sobre ella reinician la cuenta.
 function vigilarMouse() {
   setInterval(() => {
     if (!burbuja || burbuja.isDestroyed()) return;
-    let transparente = false;
-    if (!arrastre && !panelVisible()) {
+    const ocupada = Boolean(arrastre) || panelVisible() || presionada;
+    let distancia = Infinity;
+    if (!ocupada) {
       const p = screen.getCursorScreenPoint();
       const b = burbuja.getBounds();
-      const distancia = distanciaAlCirculo(
+      distancia = distanciaAlCirculo(
         p, { x: b.x + b.width / 2, y: b.y + b.height / 2 }, TAMANO_BURBUJA / 2,
       );
-      if (distancia === 0) {
-        sobreDesde ??= Date.now();
-        transparente = Date.now() - sobreDesde < ESPERA_SOLIDA_MS;
-      } else {
-        sobreDesde = null;
-        transparente = distancia < RADIO_TRANSPARENCIA;
-      }
-    } else {
-      sobreDesde = null;
+    }
+    if (ocupada || distancia > 0) sobreDesde = null;
+    else sobreDesde ??= Date.now();
+    const { transparente, atravesar } = comportamientoDeLaBurbuja({
+      distancia,
+      esperaEncimaMs: sobreDesde === null ? 0 : Date.now() - sobreDesde,
+      ocupada,
+      radioTransparencia: RADIO_TRANSPARENCIA,
+      esperaSolidaMs: ESPERA_SOLIDA_MS,
+      esperaAtravesarMs: ESPERA_ATRAVESAR_MS,
+    });
+    if (atravesar !== atraviesa) {
+      atraviesa = atravesar;
+      burbuja.setIgnoreMouseEvents(atraviesa);
     }
     if (transparente !== cerca) {
       cerca = transparente;
@@ -710,6 +724,8 @@ function registrarMensajes() {
   ipcMain.on('app:salir', () => app.quit());
 
   ipcMain.on('burbuja:click', () => (panelVisible() ? cerrarPanel() : abrirPanel()));
+  // Hay un botón apretado sobre la burbuja: mientras dure, no se la deja atravesar (ver vigilarMouse).
+  ipcMain.on('burbuja:presion', (_e, apretada) => { presionada = apretada === true; });
 
   ipcMain.on('burbuja:arrastrar-inicio', () => {
     arrastre = burbuja.getBounds();

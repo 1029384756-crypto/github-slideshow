@@ -13,10 +13,13 @@
     boton.setPointerCapture(e.pointerId);
     inicio = { x: e.screenX, y: e.screenY };
     arrastrando = false;
+    api.burbuja.presion(true);
   });
 
   boton.addEventListener('pointermove', (e) => {
     if (!inicio) return;
+    // Si el botón ya no está apretado (se soltó fuera de la ventana), no hay arrastre que seguir.
+    if (e.buttons === 0) { soltar({ type: 'pointercancel' }); return; }
     const dx = e.screenX - inicio.x;
     const dy = e.screenY - inicio.y;
     if (!arrastrando && Math.hypot(dx, dy) > UMBRAL_ARRASTRE) {
@@ -27,15 +30,16 @@
     if (arrastrando) api.burbuja.arrastrarMover(dx, dy);
   });
 
-  const soltar = (e) => {
+  function soltar(e) {
     if (!inicio) return;
+    api.burbuja.presion(false);
     const fueArrastre = arrastrando;
     inicio = null;
     arrastrando = false;
     boton.classList.remove('arrastrando');
     if (fueArrastre) api.burbuja.arrastrarFin();
     else if (e.type === 'pointerup') api.burbuja.click();
-  };
+  }
   boton.addEventListener('pointerup', soltar);
   boton.addEventListener('pointercancel', soltar);
 
