@@ -36,7 +36,7 @@
   };
   const listaDeCopias = () => [...copias]
     .sort((a, b) => (a.id < b.id ? 1 : -1))
-    .map((c) => ({ id: c.id, fecha: c.fecha, motivo: c.motivo, creadoEn: c.creadoEn, version: '0.2.6', pacientes: c.datos.pacientes.length }));
+    .map((c) => ({ id: c.id, fecha: c.fecha, motivo: c.motivo, creadoEn: c.creadoEn, version: '0.2.7', pacientes: c.datos.pacientes.length }));
   // Ya hay copias de los días anteriores, como si la aplicación llevara varios días abierta.
   for (let atras = 3; atras >= 1; atras -= 1) {
     const dia = sumarDias(new Date(), -atras);
@@ -55,7 +55,7 @@
   const aviso = (mensaje) => parent.postMessage({ ...mensaje }, '*');
   const estado = () => construirEstado({
     // `empaquetada`: la aplicación real instalada, que es donde existe la opción de abrir al encender.
-    ahora: new Date(), demo: !conectado, datos, enviadosDemo, abiertos, calendario, empaquetada: true, version: '0.2.6', diasAdelante: 7,
+    ahora: new Date(), demo: !conectado, datos, enviadosDemo, abiertos, calendario, empaquetada: true, version: '0.2.7', diasAdelante: 7,
   });
   // La burbuja se pone verde mientras haya recordatorios por enviar (igual que en la aplicación real).
   const avisarPendientes = (actual) => aviso({ t: 'pendientes', v: actual.pendientes > 0 });
@@ -196,7 +196,7 @@
     enviarMejorasPorWhatsApp: async () => {
       const numero = datos.ajustes.whatsappBruno;
       if (!numero) return { ok: false, faltaNumero: true, error: 'Falta el WhatsApp de Bruno: escríbelo una vez y queda guardado en este computador.' };
-      const m = mejoras.mensajeParaBruno({ mejoras: datos.mejoras, version: '0.2.6', numero });
+      const m = mejoras.mensajeParaBruno({ mejoras: datos.mejoras, version: '0.2.7', numero });
       if (!m.ids.length) return { ok: false, error: 'No hay notas pendientes para enviar.' };
       aviso({ t: 'whatsapp', enlace: m.enlace, texto: m.texto, nombre: 'Bruno', telefono: `+${numero}` });
       return { ok: true, ids: m.ids, quedan: m.quedan, cortadas: m.cortadas.length };
@@ -235,7 +235,7 @@
     exportacionPorWhatsApp: async (conDatos) => {
       const numero = datos.ajustes.whatsappBruno;
       if (!numero) return { ok: false, faltaNumero: true, error: 'Falta el WhatsApp de Bruno: escríbelo una vez y queda guardado en este computador.' };
-      const enlace = mejoras.mensajeDeExportacion({ conDatos: Boolean(conDatos ?? ultimaExportacionConDatos), version: '0.2.6', numero });
+      const enlace = mejoras.mensajeDeExportacion({ conDatos: Boolean(conDatos ?? ultimaExportacionConDatos), version: '0.2.7', numero });
       aviso({ t: 'whatsapp', enlace, texto: decodeURIComponent(enlace.split('?text=')[1]), nombre: 'Bruno', telefono: `+${numero}` });
       return { ok: true };
     },

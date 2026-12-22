@@ -75,7 +75,10 @@ html, body {
   position: absolute;
   top: 24px;
   left: 24px;
-  width: 340px;
+  width: 380px;
+  max-height: calc(100% - 48px); /* si no cabe, tiene su propia barra: nada queda cortado */
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 16px 18px;
   background: #fff;
   border: 1px solid var(--tinta);
@@ -92,9 +95,9 @@ html, body {
 .documento {
   position: absolute;
   top: 170px;
-  left: 430px;
+  left: 450px;
   width: 520px;
-  max-width: calc(100% - 460px);
+  max-width: calc(100% - 480px);
   background: #fff;
   border: 1px solid #9a9a9a;
   overflow: hidden;

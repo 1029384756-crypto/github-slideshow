@@ -88,6 +88,7 @@
   // ───────────── Pantalla principal ─────────────
 
   function tarjeta(item) {
+    const enviado = Boolean(item.enviadoEn);
     const acciones = h('div', { class: 'tarjeta__acciones' });
 
     if (item.estado === 'listo') {
@@ -108,7 +109,7 @@
         });
         acciones.append(h('span', { class: 'pregunta', role: 'status' }, '¿Lo enviaste por WhatsApp?'), si, no,
           estado.demo ? null : corregir);
-      } else {
+      } else if (!enviado) {
         const boton = h('button', { class: 'primario', type: 'button' }, 'Enviar mensaje');
         boton.addEventListener('click', () => accion(boton, () => api.enviar(item.id)));
         acciones.append(boton);
@@ -118,6 +119,14 @@
             class: 'texto', type: 'button', onclick: () => editarPaciente(completo, 'principal'),
           }, 'Editar paciente'));
         }
+      } else {
+        const reenviar = h('button', { class: 'secundario', type: 'button' }, 'Reenviar');
+        reenviar.addEventListener('click', () => accion(reenviar, () => api.enviar(item.id)));
+        const deshacer = h('button', { class: 'texto', type: 'button' }, 'Deshacer');
+        deshacer.addEventListener('click', () => accion(deshacer, () => api.desmarcar(item.id)));
+        acciones.append(
+          h('span', { class: 'enviado' }, `✓ Enviado ${horaLocal(item.enviadoEn)}`), reenviar, deshacer,
+        );
       }
     } else if (estado.demo) {
       acciones.append(h('span', { class: 'tarjeta__aviso' }, 'En el modo demostración no se agregan pacientes.'));
@@ -156,6 +165,9 @@
     );
   }
 
+  // Los ya enviados no se ven, salvo que se pida con «Ver enviados» (para reenviar o deshacer un envío).
+  let verEnviados = false;
+
   function vistaPrincipal() {
     const cuerpo = h('div', { class: 'cuerpo' });
 
@@ -169,10 +181,22 @@
 
     // Solo se ve lo que falta por hacer para mañana: lo que ya se envió y se confirmó desaparece. Si no queda
     // nada, el panel dice una sola cosa (el resto de la ventana —cabecera, Pacientes, Actualizar— no cambia).
+    // (Un mensaje que se está reenviando, con la pregunta «¿Lo enviaste?», sigue a la vista hasta responderla.)
     const manana = estado.dias.find((d) => d.esManana);
-    const porHacer = (manana ? manana.items : []).filter((item) => !item.enviadoEn);
+    const deMananaTodos = manana ? manana.items : [];
+    const porHacer = deMananaTodos.filter((item) => !item.enviadoEn || item.abiertoEn);
+    const enviados = deMananaTodos.filter((item) => item.enviadoEn && !item.abiertoEn);
     if (porHacer.length) cuerpo.append(grupo(estado.mananaEtiqueta, porHacer, '', true));
     else cuerpo.append(h('p', { class: 'vacio' }, 'No hay recordatorios pendientes.'));
+    if (!enviados.length) verEnviados = false;
+    if (enviados.length) {
+      cuerpo.append(h('p', { class: 'ver-enviados' },
+        h('button', {
+          class: 'texto', type: 'button', 'aria-expanded': String(verEnviados),
+          onclick: () => { verEnviados = !verEnviados; pintar(); },
+        }, verEnviados ? 'Ocultar enviados' : `Ver enviados (${enviados.length})`)));
+      if (verEnviados) cuerpo.append(grupo('Ya enviados', enviados, ''));
+    }
 
     const actualizar = h('button', { class: 'texto', type: 'button' }, 'Actualizar');
     actualizar.addEventListener('click', () => accion(actualizar, () => api.actualizar()));
@@ -828,6 +852,7 @@
   });
   api.alMostrarPanel(() => {
     vista = { nombre: 'principal' };
+    verEnviados = false;
     pintar();
   });
   api.obtenerEstado().then((inicial) => {

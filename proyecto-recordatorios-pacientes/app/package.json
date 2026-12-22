@@ -1,7 +1,7 @@
 {
   "name": "burbuja-recordatorios",
   "productName": "Burbuja de recordatorios",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "Burbuja flotante que recuerda a quién avisar para la sesión de mañana y abre WhatsApp con el mensaje listo.",
   "main": "src/main.js",
   "private": true,

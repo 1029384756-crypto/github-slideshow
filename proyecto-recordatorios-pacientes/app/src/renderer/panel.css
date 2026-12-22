@@ -151,6 +151,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   background: var(--acento);
 }
 .vacio { margin: 8px 0 0; color: var(--suave); font-style: italic; }
+.ver-enviados { margin: 14px 0 0; }
 
 .lista { margin: 0; padding: 0; list-style: none; }
 
