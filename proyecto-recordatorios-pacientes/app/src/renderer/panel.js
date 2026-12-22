@@ -88,7 +88,6 @@
   // ───────────── Pantalla principal ─────────────
 
   function tarjeta(item) {
-    const enviado = Boolean(item.enviadoEn);
     const acciones = h('div', { class: 'tarjeta__acciones' });
 
     if (item.estado === 'listo') {
@@ -109,7 +108,7 @@
         });
         acciones.append(h('span', { class: 'pregunta', role: 'status' }, '¿Lo enviaste por WhatsApp?'), si, no,
           estado.demo ? null : corregir);
-      } else if (!enviado) {
+      } else {
         const boton = h('button', { class: 'primario', type: 'button' }, 'Enviar mensaje');
         boton.addEventListener('click', () => accion(boton, () => api.enviar(item.id)));
         acciones.append(boton);
@@ -119,14 +118,6 @@
             class: 'texto', type: 'button', onclick: () => editarPaciente(completo, 'principal'),
           }, 'Editar paciente'));
         }
-      } else {
-        const reenviar = h('button', { class: 'secundario', type: 'button' }, 'Reenviar');
-        reenviar.addEventListener('click', () => accion(reenviar, () => api.enviar(item.id)));
-        const deshacer = h('button', { class: 'texto', type: 'button' }, 'Deshacer');
-        deshacer.addEventListener('click', () => accion(deshacer, () => api.desmarcar(item.id)));
-        acciones.append(
-          h('span', { class: 'enviado' }, `✓ Enviado ${horaLocal(item.enviadoEn)}`), reenviar, deshacer,
-        );
       }
     } else if (estado.demo) {
       acciones.append(h('span', { class: 'tarjeta__aviso' }, 'En el modo demostración no se agregan pacientes.'));
@@ -166,7 +157,6 @@
   }
 
   function vistaPrincipal() {
-    const manana = estado.dias.find((d) => d.esManana);
     const cuerpo = h('div', { class: 'cuerpo' });
 
     if (estado.demo) {
@@ -177,9 +167,12 @@
     }
     if (estado.error) cuerpo.append(h('p', { class: 'aviso aviso--error', role: 'alert' }, estado.error));
 
-    cuerpo.append(grupo(estado.mananaEtiqueta, manana ? manana.items : [], 'Mañana no tienes sesiones.', true));
-    for (const dia of estado.dias.filter((d) => !d.esManana)) cuerpo.append(grupo(dia.etiqueta, dia.items, ''));
-    if (!estado.dias.length) cuerpo.append(h('p', { class: 'vacio' }, 'Tampoco hay sesiones en los próximos días.'));
+    // Solo se ve lo que falta por hacer para mañana: lo que ya se envió y se confirmó desaparece. Si no queda
+    // nada, el panel dice una sola cosa (el resto de la ventana —cabecera, Pacientes, Actualizar— no cambia).
+    const manana = estado.dias.find((d) => d.esManana);
+    const porHacer = (manana ? manana.items : []).filter((item) => !item.enviadoEn);
+    if (porHacer.length) cuerpo.append(grupo(estado.mananaEtiqueta, porHacer, '', true));
+    else cuerpo.append(h('p', { class: 'vacio' }, 'No hay recordatorios pendientes.'));
 
     const actualizar = h('button', { class: 'texto', type: 'button' }, 'Actualizar');
     actualizar.addEventListener('click', () => accion(actualizar, () => api.actualizar()));

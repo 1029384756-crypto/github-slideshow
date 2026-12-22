@@ -208,6 +208,15 @@
   });
   marcoBurbuja.addEventListener('mouseleave', () => clearTimeout(temporizadorSolido));
 
+  // ───────── Un clic fuera del panel (y fuera de la burbuja) lo oculta ─────────
+  // Los clics dentro del panel o de la burbuja no llegan a esta página. El aviso de WhatsApp no cuenta como
+  // «afuera»: en la aplicación real, el panel espera la respuesta cuando ella misma abre WhatsApp.
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!panelAbierto || zonaAviso.contains(e.target)) return;
+    cerrarPanel();
+  });
+
   // ───────── Inicio ─────────
 
   document.getElementById('reiniciar').addEventListener('click', () => location.reload());

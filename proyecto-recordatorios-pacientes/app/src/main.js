@@ -70,6 +70,10 @@ let cerca = false;
 let sobreDesde = null;
 let atraviesa = false; // la burbuja está dejando pasar los clics a lo que hay detrás
 let presionada = false; // hay un botón del mouse apretado sobre la burbuja (clic o arrastre en curso)
+let dialogosAbiertos = 0; // ventanas del sistema (guardar archivo) abiertas encima del panel
+let ignorarPerdidaDeFoco = false; // la propia aplicación acaba de abrir WhatsApp o una carpeta
+let temporizadorFoco = null;
+let ocultadoPorClicAfueraEn = 0; // cuándo se ocultó el panel por un clic afuera (ver burbuja:click)
 let reintentos = 0;
 let ultimoErrorCalendario = '';
 let temporizadorReintento = null;
@@ -231,6 +235,7 @@ async function refrescarCalendario() {
 
 function abrirEnlace(url) {
   if (!url.startsWith('https://wa.me/')) throw new Error('Enlace no permitido');
+  esperarPerdidaDeFoco();
   if (process.env.BURBUJA_PRUEBA) {
     global.ultimoEnlace = url; // las pruebas automáticas lo leen en vez de abrir WhatsApp
     return;
@@ -324,6 +329,7 @@ function crearPanel() {
   panel.setAlwaysOnTop(true, 'floating');
   panel.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   vigilarVentana(panel, 'Panel');
+  panel.on('blur', alPerderFoco);
   panel.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   panel.webContents.on('will-navigate', (evento) => evento.preventDefault());
   panel.loadFile(path.join(__dirname, 'renderer', 'panel.html'));
@@ -359,8 +365,28 @@ function posicionDelPanel() {
 
 const panelVisible = () => Boolean(panel && !panel.isDestroyed() && panel.isVisible());
 
+// Un clic fuera del panel (en cualquier otra ventana o en el escritorio) le quita el foco: el panel se oculta
+// y queda solo la burbuja. No se oculta si el foco se fue por algo que hizo la propia aplicación: una ventana
+// de «Guardar» abierta encima, o WhatsApp / una carpeta que ella misma abrió (ahí el panel sigue esperando
+// que se responda «¿Lo enviaste?»). Si el panel se abrió solo y nadie lo ha tocado, nunca tuvo el foco:
+// se cierra con la burbuja o después de usarlo.
+function alPerderFoco() {
+  if (dialogosAbiertos > 0 || !panelVisible()) return;
+  if (ignorarPerdidaDeFoco) { ignorarPerdidaDeFoco = false; return; }
+  ocultadoPorClicAfueraEn = Date.now();
+  panel.hide();
+}
+
+// Se llama justo antes de abrir algo afuera (WhatsApp, una carpeta): lo próximo que pase con el foco es esperado.
+function esperarPerdidaDeFoco() {
+  ignorarPerdidaDeFoco = true;
+  clearTimeout(temporizadorFoco);
+  temporizadorFoco = setTimeout(() => { ignorarPerdidaDeFoco = false; }, 20 * 1000);
+}
+
 function abrirPanel({ sinRobarFoco = false } = {}) {
   mostrarBurbuja('se pidió abrir el panel'); // el panel se abre pegado a la burbuja
+  ocultadoPorClicAfueraEn = 0;
   if (!panel || panel.isDestroyed()) crearPanel();
   const { x, y } = posicionDelPanel();
   panel.setBounds({ x, y, width: PANEL_ANCHO, height: PANEL_ALTO });
@@ -676,11 +702,17 @@ function registrarMensajes() {
       if (process.env.BURBUJA_EXPORTAR_A) {
         destino = path.join(process.env.BURBUJA_EXPORTAR_A, nombre); // las pruebas automáticas no abren ventanas
       } else {
-        const r = await dialog.showSaveDialog(panel, {
-          title: 'Guardar la exportación para Bruno',
-          defaultPath: path.join(app.getPath('desktop'), nombre),
-          filters: [{ name: 'Archivo ZIP', extensions: ['zip'] }],
-        });
+        dialogosAbiertos += 1; // el panel pierde el foco mientras esta ventana está encima: no es un clic afuera
+        let r;
+        try {
+          r = await dialog.showSaveDialog(panel, {
+            title: 'Guardar la exportación para Bruno',
+            defaultPath: path.join(app.getPath('desktop'), nombre),
+            filters: [{ name: 'Archivo ZIP', extensions: ['zip'] }],
+          });
+        } finally {
+          dialogosAbiertos -= 1;
+        }
         if (r.canceled || !r.filePath) return { ok: false, cancelado: true };
         destino = r.filePath;
       }
@@ -708,7 +740,10 @@ function registrarMensajes() {
   ipcMain.handle('exportar:mostrar', () => {
     if (!ultimaExportacion) return false;
     if (process.env.BURBUJA_PRUEBA) global.ultimaMostrada = ultimaExportacion;
-    else shell.showItemInFolder(ultimaExportacion);
+    else {
+      esperarPerdidaDeFoco();
+      shell.showItemInFolder(ultimaExportacion);
+    }
     return true;
   });
 
@@ -723,7 +758,12 @@ function registrarMensajes() {
   ipcMain.on('panel:cerrar', cerrarPanel);
   ipcMain.on('app:salir', () => app.quit());
 
-  ipcMain.on('burbuja:click', () => (panelVisible() ? cerrarPanel() : abrirPanel()));
+  ipcMain.on('burbuja:click', () => {
+    if (panelVisible()) cerrarPanel();
+    // Si el panel se acaba de ocultar porque este mismo clic le quitó el foco, el clic era para cerrarlo.
+    else if (Date.now() - ocultadoPorClicAfueraEn < 300) ocultadoPorClicAfueraEn = 0;
+    else abrirPanel();
+  });
   // Hay un botón apretado sobre la burbuja: mientras dure, no se la deja atravesar (ver vigilarMouse).
   ipcMain.on('burbuja:presion', (_e, apretada) => { presionada = apretada === true; });
 
