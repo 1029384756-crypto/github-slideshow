@@ -40,6 +40,6 @@ html, body {
 .burbuja .aro { fill: #fff; stroke: #141414; stroke-width: 3; transition: fill 0.4s ease; }
 .burbuja .punto { fill: #141414; }
 
-/* Hay recordatorios por enviar: solo la parte blanca pasa a verde (el verde de Formato Bruno,
-   #2F6B4F). El aro y el punto siguen negros. Sin números ni globos. */
-.burbuja.con-pendientes .aro { fill: #2f6b4f; }
+/* Hay recordatorios por enviar: solo la parte blanca pasa a verde (el verde de WhatsApp, #25D366).
+   El aro y el punto siguen negros. Sin números ni globos. */
+.burbuja.con-pendientes .aro { fill: #25d366; }
