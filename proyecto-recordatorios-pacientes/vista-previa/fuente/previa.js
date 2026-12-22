@@ -113,8 +113,19 @@
 
   // ───────── Mensajes de la burbuja y del panel ─────────
 
+  // La burbuja se pone verde mientras haya recordatorios por enviar. Se recuerda el último valor
+  // por si la burbuja termina de cargar después del panel.
+  let hayPendientes = null;
+  function pendientesABurbuja(valor) {
+    hayPendientes = valor;
+    aBurbuja({ t: 'pendientes', v: valor });
+  }
+
   function desdeBurbuja(m) {
     switch (m.t) {
+      case 'listo':
+        if (hayPendientes !== null) pendientesABurbuja(hayPendientes);
+        break;
       case 'click':
         if (panelAbierto) cerrarPanel();
         else abrirPanel();
@@ -144,6 +155,9 @@
 
   function desdePanel(m) {
     switch (m.t) {
+      case 'pendientes':
+        pendientesABurbuja(m.v);
+        break;
       case 'cerrar':
         cerrarPanel();
         break;

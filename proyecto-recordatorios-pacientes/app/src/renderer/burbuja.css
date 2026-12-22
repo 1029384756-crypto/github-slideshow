@@ -10,7 +10,7 @@ html, body {
   touch-action: none;
 }
 
-/* Un círculo blanco de 48 px con el logo en negro (#141414). Sin colores, sin sombras, sin números,
+/* Un círculo blanco de 48 px con el logo en negro (#141414). Sin colores (salvo el verde de «hay por enviar», abajo), sin sombras, sin números,
    sin globos: tiene que pasar casi desapercibido. La ventana (56 px) se recorta a círculo desde
    main.js, y aquí el botón, su foco y su recorte también son redondos: en ningún lado hay esquinas. */
 .burbuja {
@@ -37,5 +37,9 @@ html, body {
 .burbuja:focus-visible { outline: 2px solid #b04a2a; outline-offset: 2px; }
 
 .burbuja svg { display: block; width: 48px; height: 48px; }
-.burbuja .aro { fill: #fff; stroke: #141414; stroke-width: 3; }
+.burbuja .aro { fill: #fff; stroke: #141414; stroke-width: 3; transition: fill 0.4s ease; }
 .burbuja .punto { fill: #141414; }
+
+/* Hay recordatorios por enviar: solo la parte blanca pasa a verde (el verde de Formato Bruno,
+   #2F6B4F). El aro y el punto siguen negros. Sin números ni globos. */
+.burbuja.con-pendientes .aro { fill: #2f6b4f; }

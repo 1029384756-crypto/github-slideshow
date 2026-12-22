@@ -45,4 +45,5 @@
   });
 
   api.burbuja.alCambiarCercania((cerca) => boton.classList.toggle('cerca', cerca));
+  api.burbuja.alCambiarPendientes((hay) => boton.classList.toggle('con-pendientes', hay));
 })();

@@ -5,6 +5,7 @@
 (() => {
   const avisar = (mensaje) => parent.postMessage({ ...mensaje }, '*');
   let alCambiarCercania = () => {};
+  let alCambiarPendientes = () => {};
 
   window.api = {
     burbuja: {
@@ -14,12 +15,14 @@
       arrastrarFin: () => avisar({ t: 'arrastrar-fin' }),
       menu: () => avisar({ t: 'menu' }),
       alCambiarCercania: (callback) => { alCambiarCercania = callback; },
+      alCambiarPendientes: (callback) => { alCambiarPendientes = callback; },
     },
   };
 
   addEventListener('message', (e) => {
     if (e.source !== parent || !e.data) return;
     if (e.data.t === 'cerca') alCambiarCercania(e.data.v);
+    if (e.data.t === 'pendientes') alCambiarPendientes(e.data.v);
   });
   avisar({ t: 'listo' });
 })();

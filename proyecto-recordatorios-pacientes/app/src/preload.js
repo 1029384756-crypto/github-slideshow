@@ -40,5 +40,6 @@ contextBridge.exposeInMainWorld('api', {
     arrastrarFin: () => ipcRenderer.send('burbuja:arrastrar-fin'),
     menu: () => ipcRenderer.send('burbuja:menu'),
     alCambiarCercania: (callback) => ipcRenderer.on('burbuja:cerca', (_e, cerca) => callback(cerca)),
+    alCambiarPendientes: (callback) => ipcRenderer.on('burbuja:pendientes', (_e, hay) => callback(Boolean(hay))),
   },
 });

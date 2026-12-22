@@ -94,9 +94,20 @@ function construirEstado() {
   });
 }
 
+// La parte blanca de la burbuja se pinta de verde mientras haya recordatorios de mañana por enviar
+// (los que ya se abrieron en WhatsApp pero todavía no se confirmaron también cuentan como por enviar).
+let burbujaVerde = null;
+function pintarBurbuja(hayPendientes, forzar = false) {
+  if (!burbuja || burbuja.isDestroyed()) return;
+  if (!forzar && hayPendientes === burbujaVerde) return;
+  burbujaVerde = hayPendientes;
+  burbuja.webContents.send('burbuja:pendientes', hayPendientes);
+}
+
 function avisarCambio() {
   const estado = construirEstado();
   if (panel && !panel.isDestroyed()) panel.webContents.send('estado:cambio', estado);
+  pintarBurbuja(estado.pendientes > 0);
   return estado;
 }
 
@@ -256,6 +267,7 @@ function crearBurbuja() {
   vigilarVentana(burbuja, 'Burbuja');
   burbuja.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   burbuja.webContents.on('will-navigate', (evento) => evento.preventDefault());
+  burbuja.webContents.on('did-finish-load', () => pintarBurbuja(construirEstado().pendientes > 0, true));
   burbuja.loadFile(path.join(__dirname, 'renderer', 'burbuja.html'));
   burbuja.once('ready-to-show', () => burbuja.showInactive());
 }
@@ -719,6 +731,7 @@ function iniciar() {
   refrescarCalendario().finally(revisarAvisoDelDia);
   setInterval(refrescarCalendario, REFRESCO_MS);
   setInterval(revisarAvisoDelDia, 60 * 1000);
+  setInterval(() => pintarBurbuja(construirEstado().pendientes > 0), 60 * 1000); // al cambiar el día, «mañana» es otro
   setInterval(copiaDelDia, 60 * 60 * 1000); // si la burbuja queda abierta varios días, igual hay una copia por día
   powerMonitor.on('resume', () => {
     copiaDelDia();
