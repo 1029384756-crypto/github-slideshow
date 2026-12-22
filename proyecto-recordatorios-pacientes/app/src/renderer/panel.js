@@ -424,7 +424,7 @@
         h('label', { htmlFor: 'a-pais' }, 'País que aparece primero al agregar un paciente'), pais,
         h('p', { class: 'pista' }, 'Cada paciente tiene su propio país; esto solo ahorra un clic.')),
       estado.empaquetada
-        ? h('label', { class: 'casilla', htmlFor: 'a-iniciar' }, iniciar, 'Abrir la burbuja al encender el computador')
+        ? h('label', { class: 'casilla', htmlFor: 'a-iniciar' }, iniciar, 'Abrir la burbuja al encender el computador (solo si hay algo por enviar)')
         : h('p', { class: 'pista' }, 'La apertura al encender el computador solo funciona en la aplicación instalada.'),
       error,
       h('div', { class: 'acciones-formulario' },

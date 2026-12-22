@@ -19,6 +19,7 @@ const mejoras = require('./lib/mejoras');
 const { validarPaciente } = require('./lib/pacientes');
 const { PLANTILLA_POR_DEFECTO, armarMensaje, normalizarTexto } = require('./lib/recordatorios');
 const { Registro } = require('./lib/registro');
+const { burbujaDebeMostrarse, ESPERA_ERROR_MS } = require('./lib/inicio');
 const { cifrar, descifrar } = require('./lib/secreto');
 const { construirEnlaceWhatsApp, normalizarTelefono } = require('./lib/telefono');
 
@@ -33,6 +34,9 @@ const REFRESCO_MS = 10 * 60 * 1000;
 const REINTENTO_BASE_MS = process.env.BURBUJA_PRUEBA ? 150 : 30 * 1000;
 const REINTENTO_MAXIMO_MS = process.env.BURBUJA_PRUEBA ? 600 : 5 * 60 * 1000;
 const DIAS_ADELANTE = 7;
+// Windows abre la aplicación al encender el computador con este argumento (ver aplicarInicioAutomatico).
+const ARGUMENTO_AL_INICIAR = '--al-iniciar';
+const ESPERA_ERROR_BURBUJA_MS = (process.env.BURBUJA_PRUEBA && Number(process.env.BURBUJA_ESPERA_ERROR_MS)) || ESPERA_ERROR_MS;
 
 // Para las pruebas automáticas y para desarrollar sin tocar los datos reales.
 if (process.env.BURBUJA_DATOS) app.setPath('userData', process.env.BURBUJA_DATOS);
@@ -65,6 +69,9 @@ let reintentos = 0;
 let ultimoErrorCalendario = '';
 let temporizadorReintento = null;
 const enviadosDemo = {};
+let alIniciarSesion = false; // la abrió el sistema al encender el computador, no una persona
+let burbujaOculta = false; // al encender el computador, se ve solo si hay algo por enviar
+const inicioMs = Date.now();
 const abiertos = {}; // { [idSesion]: ISO } WhatsApp abierto con el mensaje, esperando que Adriano confirme el envío (solo en memoria)
 
 const preferenciasWeb = () => ({
@@ -104,10 +111,39 @@ function pintarBurbuja(hayPendientes, forzar = false) {
   burbuja.webContents.send('burbuja:pendientes', hayPendientes);
 }
 
+// Al encender el computador la burbuja no aparece sola si no hay nada que recordar: lee el calendario y
+// solo se muestra cuando hay recordatorios de mañana por enviar (o si el calendario no se puede leer
+// por un buen rato). Abierta a mano, siempre se ve. Mientras está oculta sigue atenta: si después
+// aparece algo por enviar, se muestra sola.
+function mostrarBurbuja(motivo) {
+  if (!burbujaOculta) return;
+  burbujaOculta = false;
+  if (burbuja && !burbuja.isDestroyed()) burbuja.showInactive();
+  anotar('info', `La burbuja apareció: ${motivo}`);
+}
+
+function revisarBurbujaOculta(estado) {
+  if (!burbujaOculta) return;
+  const mostrar = burbujaDebeMostrarse({
+    alIniciarSesion,
+    calendarioConectado: !estado.demo,
+    pendientes: estado.pendientes,
+    hayError: Boolean(estado.error),
+    msDesdeInicio: Date.now() - inicioMs,
+    esperaErrorMs: ESPERA_ERROR_BURBUJA_MS,
+  });
+  if (mostrar) mostrarBurbuja(estado.pendientes > 0 ? 'hay recordatorios por enviar' : 'no se puede leer el calendario');
+}
+
+function actualizarBurbuja(estado = construirEstado()) {
+  revisarBurbujaOculta(estado);
+  pintarBurbuja(estado.pendientes > 0);
+}
+
 function avisarCambio() {
   const estado = construirEstado();
   if (panel && !panel.isDestroyed()) panel.webContents.send('estado:cambio', estado);
-  pintarBurbuja(estado.pendientes > 0);
+  actualizarBurbuja(estado);
   return estado;
 }
 
@@ -269,7 +305,7 @@ function crearBurbuja() {
   burbuja.webContents.on('will-navigate', (evento) => evento.preventDefault());
   burbuja.webContents.on('did-finish-load', () => pintarBurbuja(construirEstado().pendientes > 0, true));
   burbuja.loadFile(path.join(__dirname, 'renderer', 'burbuja.html'));
-  burbuja.once('ready-to-show', () => burbuja.showInactive());
+  burbuja.once('ready-to-show', () => { if (!burbujaOculta) burbuja.showInactive(); });
 }
 
 function crearPanel() {
@@ -319,6 +355,7 @@ function posicionDelPanel() {
 const panelVisible = () => Boolean(panel && !panel.isDestroyed() && panel.isVisible());
 
 function abrirPanel({ sinRobarFoco = false } = {}) {
+  mostrarBurbuja('se pidió abrir el panel'); // el panel se abre pegado a la burbuja
   if (!panel || panel.isDestroyed()) crearPanel();
   const { x, y } = posicionDelPanel();
   panel.setBounds({ x, y, width: PANEL_ANCHO, height: PANEL_ALTO });
@@ -392,7 +429,8 @@ function revisarAvisoDelDia() {
 // Solo en la aplicación instalada: con `npm start` no se registra nada en el sistema.
 function aplicarInicioAutomatico() {
   if (!app.isPackaged) return;
-  app.setLoginItemSettings({ openAtLogin: Boolean(ajustes().abrirAlIniciar) });
+  // `args` (Windows): así la aplicación sabe que la abrió el sistema al encender el computador.
+  app.setLoginItemSettings({ openAtLogin: Boolean(ajustes().abrirAlIniciar), args: [ARGUMENTO_AL_INICIAR] });
 }
 
 function cambiarInicioAutomatico(activo) {
@@ -719,19 +757,29 @@ function iniciar() {
   copiaDelDia();
   if (process.platform === 'darwin') app.dock?.hide();
 
+  let abiertaAlEncender = false;
+  try { abiertaAlEncender = app.getLoginItemSettings().wasOpenedAtLogin; } catch { /* no disponible en Linux */ }
+  alIniciarSesion = process.argv.includes(ARGUMENTO_AL_INICIAR) || abiertaAlEncender;
+  // Sin calendario todavía (primera vez) se ve siempre, para que se pueda configurar.
+  burbujaOculta = alIniciarSesion && !modoDemo();
+  if (burbujaOculta) anotar('info', 'Se abrió al encender el computador: la burbuja espera a leer el calendario y aparece solo si hay algo por enviar');
+
   registrarMensajes();
   crearBurbuja();
   vigilarMouse();
   aplicarInicioAutomatico();
 
   if (process.env.BURBUJA_PRUEBA) {
-    global.burbujaPrueba = { construirEstado, abrirPanel, cerrarPanel, revisarAvisoDelDia, refrescarCalendario, copiaDelDia };
+    global.burbujaPrueba = {
+      construirEstado, abrirPanel, cerrarPanel, revisarAvisoDelDia, refrescarCalendario, copiaDelDia,
+      burbujaVisible: () => Boolean(burbuja && !burbuja.isDestroyed() && burbuja.isVisible()),
+    };
   }
 
   refrescarCalendario().finally(revisarAvisoDelDia);
   setInterval(refrescarCalendario, REFRESCO_MS);
   setInterval(revisarAvisoDelDia, 60 * 1000);
-  setInterval(() => pintarBurbuja(construirEstado().pendientes > 0), 60 * 1000); // al cambiar el día, «mañana» es otro
+  setInterval(() => actualizarBurbuja(), 60 * 1000); // al cambiar el día, «mañana» es otro
   setInterval(copiaDelDia, 60 * 60 * 1000); // si la burbuja queda abierta varios días, igual hay una copia por día
   powerMonitor.on('resume', () => {
     copiaDelDia();
